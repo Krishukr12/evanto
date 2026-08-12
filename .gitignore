@@ -1,0 +1,59 @@
+# Dependencies
+node_modules
+.pnpm-store
+
+# Build outputs
+dist
+.next
+out
+build
+.turbo
+*.tsbuildinfo
+
+# Vite
+apps/*/dist
+
+# Environment
+.env
+.env.*
+!.env.example
+!**/.env.example
+
+# IDE
+.idea
+.vscode
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Testing
+coverage
+.nyc_output
+
+# Prisma
+packages/database/prisma/migrations/**/migration_lock.toml
+
+# Uploads
+apps/api/uploads/**
+!apps/api/uploads/.gitkeep
+uploads
+temp
+
+# WhatsApp Baileys session (never commit — local/EC2 volume only)
+storage/whatsapp/
+
+# Docker / local
+docker-data
+.vercel
+*.pem
+*.key
+credentials.json

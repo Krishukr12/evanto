@@ -1,0 +1,90 @@
+@import './design-system.css';
+
+:root {
+  /* Clean SaaS canvas — Airbnb-adjacent warmth */
+  --background: 0 0% 99%;
+  --foreground: 0 0% 13%;
+
+  --card: 0 0% 100%;
+  --card-foreground: 0 0% 13%;
+
+  --popover: 0 0% 100%;
+  --popover-foreground: 0 0% 13%;
+
+  --primary: 349 100% 61%;
+  --primary-foreground: 0 0% 100%;
+
+  --secondary: 0 0% 97%;
+  --secondary-foreground: 0 0% 13%;
+
+  --muted: 0 0% 96%;
+  --muted-foreground: 0 0% 44%;
+
+  --accent: 43 100% 70%;
+  --accent-foreground: 0 0% 13%;
+
+  --destructive: 4 74% 49%;
+  --destructive-foreground: 0 0% 100%;
+
+  --success: 174 100% 33%;
+  --success-foreground: 0 0% 100%;
+
+  --warning: 47 100% 48%;
+  --warning-foreground: 0 0% 13%;
+
+  --border: 0 0% 92%;
+  --input: 0 0% 92%;
+  --ring: 349 100% 61%;
+
+  --radius: 0.875rem;
+
+  --brand-accent: 349 100% 61%;
+  --brand-accent-foreground: 0 0% 100%;
+  --brand-glow: 349 100% 61%;
+  --sidebar-bg: 0 0% 8%;
+  --sidebar-fg: 0 0% 95%;
+  --sidebar-muted: 0 0% 55%;
+  --sidebar-active: 349 100% 61%;
+}
+
+[data-app='owner'] {
+  --brand-accent: 174 100% 33%;
+  --brand-accent-foreground: 0 0% 100%;
+  --brand-glow: 174 100% 33%;
+  --sidebar-active: 174 100% 33%;
+}
+
+[data-app='admin'] {
+  --brand-accent: 349 100% 61%;
+  --brand-accent-foreground: 0 0% 100%;
+  --brand-glow: 349 100% 61%;
+  --sidebar-active: 349 100% 61%;
+}
+
+[data-app='sales'] {
+  --brand-accent: 262 55% 52%;
+  --brand-accent-foreground: 0 0% 100%;
+  --brand-glow: 262 55% 52%;
+  --sidebar-active: 262 55% 52%;
+}
+
+.dark {
+  --background: 234 32% 6%;
+  --foreground: 40 20% 95%;
+  --card: 234 28% 10%;
+  --card-foreground: 40 20% 95%;
+  --popover: 234 28% 10%;
+  --popover-foreground: 40 20% 95%;
+  --primary: 262 60% 62%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 234 20% 16%;
+  --secondary-foreground: 40 20% 95%;
+  --muted: 234 20% 16%;
+  --muted-foreground: 234 12% 60%;
+  --accent: 38 72% 52%;
+  --accent-foreground: 234 32% 12%;
+  --border: 234 20% 18%;
+  --input: 234 20% 18%;
+  --ring: 262 60% 62%;
+  --sidebar-bg: 234 32% 4%;
+}

@@ -1,0 +1,312 @@
+# Manual Deployment — Evanto API
+
+| Item | Value |
+|------|--------|
+| AWS profile (local) | **`evanto`** |
+| AWS account | `439869877411` |
+| Region | **`ap-south-2`** |
+| ECR repo | **`evanto-docker`** |
+| ECR image | `439869877411.dkr.ecr.ap-south-2.amazonaws.com/evanto-docker:latest` |
+| Local image tag | `evanto-api:latest` |
+| Container name on EC2 | `evanto-api` |
+| Port | **4000** |
+| Health | `GET /api/v1/health` |
+| Env on server | `/opt/evanto/backend/.env` |
+| WhatsApp volume | `/opt/evanto/whatsapp` → `/app/storage/whatsapp` |
+
+---
+
+## 0. One-time AWS / EC2 prep (do before first deploy)
+
+### 0.1 ECR repository
+
+Already created:
+
+```text
+439869877411.dkr.ecr.ap-south-2.amazonaws.com/evanto-docker
+```
+
+### 0.2 EC2 (same VPC as RDS + Redis)
+
+- Ubuntu 22.04+, Docker installed
+- IAM role or `aws configure --profile evanto` so the instance can pull from ECR
+- Security group inbound: `22`, `80`, `443` (and `4000` only if you hit API without Nginx)
+- **RDS SG**: allow `5432` from **this EC2 security group**
+- **Redis SG**: allow `6379` from **this EC2 security group**
+- Close laptop/`My IP` RDS access later when you no longer need it
+
+### 0.3 Files on EC2
+
+```bash
+sudo mkdir -p /opt/evanto/backend /opt/evanto/whatsapp
+sudo nano /opt/evanto/backend/.env
+# paste from docs/env.production.api.example — fill RDS + Redis + strong JWTs
+```
+
+---
+
+## 1. Build Docker Image (Linux AMD64)
+
+From **monorepo root** (`evanto/`):
+
+```bash
+docker buildx build \
+  --platform linux/amd64 \
+  --load \
+  -t evanto-api:latest .
+```
+
+---
+
+## 2. Tag Docker Image
+
+```bash
+docker tag evanto-api:latest \
+439869877411.dkr.ecr.ap-south-2.amazonaws.com/evanto-docker:latest
+```
+
+---
+
+## 3. Login to Amazon ECR (local — only if login expired)
+
+Use the **`evanto`** profile (account `439869877411`), not the default Meeting Desk account.
+
+```bash
+aws ecr get-login-password \
+  --region ap-south-2 \
+  --profile evanto | \
+docker login \
+  --username AWS \
+  --password-stdin \
+  439869877411.dkr.ecr.ap-south-2.amazonaws.com
+```
+
+---
+
+## 4. Push Image to ECR
+
+```bash
+docker push \
+439869877411.dkr.ecr.ap-south-2.amazonaws.com/evanto-docker:latest
+```
+
+---
+
+## 5. SSH into Production Server
+
+```bash
+ssh -i /path/to/your-key.pem ubuntu@EC2_PUBLIC_IP
+```
+
+---
+
+## 6. Login to Amazon ECR (on EC2)
+
+Use `sudo docker login` so credentials are stored for root (`sudo docker pull` / `run` ignore the ubuntu user’s `~/.docker/config.json`).
+
+On EC2, use instance credentials / IAM role, or configure the same Evanto account keys:
+
+```bash
+aws ecr get-login-password --region ap-south-2 | \
+sudo docker login \
+  --username AWS \
+  --password-stdin \
+  439869877411.dkr.ecr.ap-south-2.amazonaws.com
+```
+
+---
+
+## 7. Pull Latest Docker Image
+
+```bash
+docker pull 439869877411.dkr.ecr.ap-south-2.amazonaws.com/evanto-docker:latest
+```
+
+---
+
+## 8. Stop Existing Container
+
+```bash
+sudo docker stop evanto-api
+```
+
+(First deploy: ignore error if container does not exist.)
+
+---
+
+## 9. Remove Existing Container
+
+```bash
+sudo docker rm evanto-api
+```
+
+---
+
+## 10. Start New Container
+
+```bash
+sudo docker run -d \
+  --name evanto-api \
+  --restart unless-stopped \
+  --env-file /opt/evanto/backend/.env \
+  -v /opt/evanto/whatsapp:/app/storage/whatsapp \
+  -p 4000:4000 \
+  439869877411.dkr.ecr.ap-south-2.amazonaws.com/evanto-docker:latest
+```
+
+---
+
+## 11. Verify Running Containers
+
+```bash
+sudo docker ps
+```
+
+Expect `evanto-api` with `0.0.0.0:4000->4000/tcp`.
+
+---
+
+## 12. Check Application Logs
+
+```bash
+sudo docker logs --tail 100 evanto-api
+```
+
+Look for: API on port 4000, Redis connected, no JWT fatal error.
+
+---
+
+## 13. Verify Local Health (on EC2)
+
+```bash
+curl http://localhost:4000/api/v1/health
+```
+
+Expect roughly:
+
+```json
+{"success":true,"data":{"database":true,"redis":true,...}}
+```
+
+If `database`/`redis` is false: check SG rules to RDS/Redis and `.env` URLs.
+
+---
+
+## 14. Verify via Nginx / public URL (after reverse proxy)
+
+```bash
+curl https://api.YOUR_DOMAIN/api/v1/health
+```
+
+---
+
+## 15. Verify Nginx Configuration (if modified)
+
+```bash
+sudo nginx -t
+```
+
+Example upstream (API on host port 4000):
+
+```nginx
+location / {
+  proxy_pass http://127.0.0.1:4000;
+  proxy_http_version 1.1;
+  proxy_set_header Upgrade $http_upgrade;
+  proxy_set_header Connection "upgrade";
+  proxy_set_header Host $host;
+  proxy_set_header X-Real-IP $remote_addr;
+  proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+  proxy_set_header X-Forwarded-Proto $scheme;
+  proxy_read_timeout 86400;
+}
+```
+
+(`Upgrade` / long timeout help Socket.io.)
+
+---
+
+## 16. Reload Nginx (if config changed)
+
+```bash
+sudo systemctl reload nginx
+```
+
+---
+
+## 17. Check Nginx Logs (optional)
+
+```bash
+sudo tail -f /var/log/nginx/access.log
+sudo tail -f /var/log/nginx/error.log
+```
+
+---
+
+## 18. Docker Cleanup (optional)
+
+```bash
+sudo docker image prune -a -f
+sudo docker system df
+```
+
+---
+
+# Deployment Flow
+
+```
+Local Development
+        │
+        ▼
+Build Docker Image (linux/amd64)
+        │
+        ▼
+Push Image to Amazon ECR (ap-south-2 / profile evanto)
+        │
+        ▼
+SSH into EC2 (same VPC as RDS + Redis)
+        │
+        ▼
+Pull Latest Image
+        │
+        ▼
+Stop / Remove Existing Container
+        │
+        ▼
+Start New Container (--env-file + whatsapp volume)
+        │
+        ▼
+Verify Logs + /api/v1/health
+        │
+        ▼
+API Live
+```
+
+---
+
+# Quick copy-paste
+
+```bash
+# local (use profile evanto)
+docker buildx build --platform linux/amd64 --load -t evanto-api:latest .
+docker tag evanto-api:latest 439869877411.dkr.ecr.ap-south-2.amazonaws.com/evanto-docker:latest
+aws ecr get-login-password --region ap-south-2 --profile evanto | \
+  docker login --username AWS --password-stdin 439869877411.dkr.ecr.ap-south-2.amazonaws.com
+docker push 439869877411.dkr.ecr.ap-south-2.amazonaws.com/evanto-docker:latest
+
+# on EC2
+aws ecr get-login-password --region ap-south-2 | \
+  sudo docker login --username AWS --password-stdin 439869877411.dkr.ecr.ap-south-2.amazonaws.com
+sudo docker pull 439869877411.dkr.ecr.ap-south-2.amazonaws.com/evanto-docker:latest
+sudo docker stop evanto-api || true
+sudo docker rm evanto-api || true
+sudo docker run -d \
+  --name evanto-api \
+  --restart unless-stopped \
+  --env-file /opt/evanto/backend/.env \
+  -v /opt/evanto/whatsapp:/app/storage/whatsapp \
+  -p 4000:4000 \
+  439869877411.dkr.ecr.ap-south-2.amazonaws.com/evanto-docker:latest
+sudo docker logs --tail 100 evanto-api
+curl http://localhost:4000/api/v1/health
+```

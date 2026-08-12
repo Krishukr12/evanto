@@ -1,0 +1,21 @@
+@import '../../../packages/config/styles/theme.css';
+@import '../../../packages/config/styles/workspace-theme.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+}
+
+@layer components {
+  .ws-page-card {
+    @apply ws-card;
+  }
+  .sa-card {
+    @apply ws-card;
+  }
+}

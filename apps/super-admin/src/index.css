@@ -1,0 +1,37 @@
+@import '../../../packages/config/styles/theme.css';
+@import '../../../packages/config/styles/workspace-theme.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+}
+
+/* Keep class aliases used by dashboard pages */
+@layer components {
+  .sa-card {
+    @apply ws-card;
+  }
+  .sa-badge {
+    @apply ws-badge;
+  }
+  .sa-badge-success {
+    @apply ws-badge-success;
+  }
+  .sa-badge-info {
+    @apply ws-badge-info;
+  }
+  .sa-badge-muted {
+    @apply ws-badge-muted;
+  }
+  .sa-badge-warning {
+    @apply ws-badge-warning;
+  }
+  .sa-badge-danger {
+    @apply ws-badge-danger;
+  }
+}

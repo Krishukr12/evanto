@@ -1,0 +1,184 @@
+@import '../../../packages/config/styles/theme.css';
+@import '../../../packages/config/styles/customer-theme.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    @apply scroll-smooth overflow-x-hidden;
+  }
+
+  body {
+    @apply overflow-x-hidden bg-background font-body text-foreground antialiased;
+  }
+
+  body::after {
+    content: '';
+    pointer-events: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    opacity: 0.028;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-display font-normal tracking-tight text-foreground;
+  }
+
+  ::selection {
+    background: hsl(var(--primary) / 0.2);
+    color: hsl(var(--foreground));
+  }
+}
+
+@layer components {
+  .ds-container {
+    @apply mx-auto w-full max-w-content px-5 sm:px-8;
+  }
+
+  .ds-section {
+    @apply py-section md:py-section-lg;
+  }
+
+  .ds-section-label {
+    @apply mb-3 font-body text-[11px] font-medium uppercase tracking-[0.2em] text-muted-foreground;
+  }
+
+  .ds-heading-xl {
+    @apply font-display text-[2.125rem] leading-[1.08] sm:text-5xl lg:text-[3.25rem];
+  }
+
+  .ds-heading-lg {
+    @apply font-display text-[1.75rem] leading-[1.12] sm:text-[2.125rem];
+  }
+
+  .ds-heading-md {
+    @apply font-display text-xl leading-snug sm:text-2xl;
+  }
+
+  .ds-body {
+    @apply text-[15px] leading-[1.7] text-muted-foreground;
+  }
+
+  .ds-body-sm {
+    @apply text-sm leading-relaxed text-muted-foreground;
+  }
+
+  .ds-card {
+    @apply rounded-card border border-border bg-card shadow-soft;
+  }
+
+  .ds-card-interactive {
+    @apply ds-card transition-all duration-normal hover:-translate-y-0.5 hover:shadow-card-hover;
+  }
+
+  .ds-rule {
+    @apply h-px w-full bg-border;
+  }
+
+  .ds-divider {
+    @apply h-px w-full bg-border;
+  }
+
+  .ds-rule-accent {
+    @apply h-0.5 w-12 bg-primary;
+  }
+
+  .ds-nav-link {
+    @apply text-[13px] font-medium uppercase tracking-[0.12em] text-muted-foreground transition-colors duration-normal hover:text-foreground;
+  }
+
+  .ds-link-underline {
+    @apply relative inline-block text-foreground after:absolute after:bottom-0 after:left-0 after:h-px after:w-full after:origin-left after:scale-x-0 after:bg-primary after:transition-transform after:duration-normal hover:after:scale-x-100;
+  }
+
+  .ds-scroll-row {
+    @apply flex gap-5 overflow-x-auto pb-2 snap-x snap-mandatory;
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .ds-scroll-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ds-tag {
+    @apply inline-block border border-border bg-transparent px-3 py-1 font-body text-xs uppercase tracking-wider text-muted-foreground transition-colors hover:border-foreground hover:text-foreground;
+  }
+
+  .ds-badge {
+    @apply inline-flex items-center border border-border px-2 py-0.5 font-body text-[10px] font-medium uppercase tracking-wider text-muted-foreground;
+  }
+
+  .ds-badge-primary {
+    @apply inline-flex items-center bg-primary px-2.5 py-0.5 font-body text-[10px] font-medium uppercase tracking-wider text-primary-foreground;
+  }
+
+  .ds-badge-soft {
+    @apply inline-flex items-center bg-accent px-2.5 py-0.5 font-body text-[10px] font-medium uppercase tracking-wider text-accent-foreground;
+  }
+
+  /* Portal / dashboard vocabulary — same editorial tokens, structured surfaces */
+  .ds-panel {
+    @apply rounded-card border border-border bg-card shadow-soft;
+  }
+
+  .ds-panel-header {
+    @apply flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4;
+  }
+
+  .ds-panel-title {
+    @apply font-display text-lg leading-snug text-foreground;
+  }
+
+  .ds-card-stat {
+    @apply rounded-card border border-border bg-card px-5 py-4 shadow-soft;
+  }
+
+  .ds-stat-label {
+    @apply text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground;
+  }
+
+  .ds-stat-value {
+    @apply mt-1.5 font-display text-2xl leading-none text-foreground;
+  }
+
+  .ds-chip {
+    @apply inline-flex items-center gap-1.5 border border-border bg-transparent px-3.5 py-1.5 font-body text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground transition-colors duration-normal hover:border-foreground/40 hover:text-foreground;
+  }
+
+  .ds-chip-active {
+    @apply border-foreground bg-foreground text-background hover:border-foreground hover:text-background;
+  }
+
+  .ds-field-label {
+    @apply mb-1.5 block text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground;
+  }
+
+  .ds-eyebrow {
+    @apply font-body text-[11px] font-semibold uppercase tracking-[0.2em] text-primary;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-body {
+    font-family: var(--font-body);
+  }
+}

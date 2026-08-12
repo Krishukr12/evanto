@@ -1,0 +1,78 @@
+/**
+ * Customer Dashboard — Event Portal
+ * Warm editorial palette with strong contrast for SaaS shell + content.
+ */
+
+[data-app='customer-dashboard'] {
+  /* Bronze editorial primary (matches marketing site) */
+  --primary: 28 58% 42%;
+  --primary-hover: 28 58% 36%;
+  --primary-foreground: 40 33% 98%;
+  --primary-muted: 28 58% 42% / 0.12;
+
+  --accent: 350 42% 32%;
+  --accent-hover: 350 42% 26%;
+  --accent-foreground: 40 33% 98%;
+
+  --secondary: 35 22% 90%;
+  --secondary-foreground: 24 12% 18%;
+
+  --background: 40 28% 96%;
+  --foreground: 24 14% 10%;
+  --surface: 35 20% 92%;
+  --surface-elevated: 40 35% 99%;
+
+  --card: 40 40% 99%;
+  --card-foreground: 24 14% 10%;
+
+  --popover: 40 40% 99%;
+  --popover-foreground: 24 14% 10%;
+
+  --muted: 35 16% 90%;
+  --muted-foreground: 24 10% 32%;
+  --subtle-foreground: 24 9% 40%;
+
+  --destructive: 0 65% 48%;
+  --destructive-foreground: 0 0% 100%;
+  --success: 152 45% 32%;
+  --success-foreground: 0 0% 100%;
+  --warning: 38 80% 42%;
+  --warning-foreground: 24 14% 10%;
+
+  --border: 35 14% 80%;
+  --input: 35 14% 80%;
+  --ring: 28 58% 42%;
+
+  --radius: 0.5rem;
+  --radius-card: 0.5rem;
+  --radius-search: 0.375rem;
+
+  --shadow-soft: 0 1px 2px rgba(20, 18, 16, 0.05);
+  --shadow-card: 0 2px 12px rgba(20, 18, 16, 0.06);
+  --shadow-card-hover: 0 8px 28px rgba(20, 18, 16, 0.1);
+  --shadow-search: 0 4px 20px rgba(20, 18, 16, 0.08);
+  --shadow-glow: 0 0 0 2px hsl(var(--primary) / 0.15);
+
+  --brand-accent: 28 58% 42%;
+  --brand-accent-foreground: 40 33% 98%;
+  --brand-glow: 28 58% 42%;
+
+  /* Dark warm sidebar — high contrast nav text */
+  --sidebar-bg: 24 14% 11%;
+  --sidebar-fg: 40 25% 96%;
+  --sidebar-muted: 35 12% 68%;
+  --sidebar-active: 28 58% 48%;
+
+  --container-max: 87.5rem;
+  --section-y: 4rem;
+  --section-y-lg: 5rem;
+
+  --ease-out: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --ease-spring: cubic-bezier(0.34, 1.2, 0.64, 1);
+  --duration-fast: 160ms;
+  --duration-normal: 260ms;
+  --duration-slow: 420ms;
+
+  --font-display: var(--font-fraunces), 'Fraunces', Georgia, serif;
+  --font-body: var(--font-plex), 'IBM Plex Sans', system-ui, sans-serif;
+}

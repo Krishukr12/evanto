@@ -1,0 +1,3096 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Users & Auth ───────────────────────────────────────────────────────────
+
+enum UserRole {
+  CUSTOMER
+  VENUE_OWNER
+  VENDOR
+  SALES_EXECUTIVE
+  LEAD_EXECUTIVE
+  SUPER_ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+  PENDING_VERIFICATION
+}
+
+model User {
+  id            String     @id @default(cuid())
+  email         String     @unique
+  phone         String?    @unique
+  passwordHash  String?
+  firstName     String
+  lastName      String
+  avatar        String?
+  role          UserRole   @default(CUSTOMER)
+  status        UserStatus @default(PENDING_VERIFICATION)
+  emailVerified Boolean    @default(false)
+  phoneVerified Boolean    @default(false)
+  /** True when account was provisioned with a temp password — must set a new one before using the app. */
+  mustChangePassword Boolean @default(false)
+  lastLoginAt   DateTime?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  deletedAt     DateTime?
+
+  refreshTokens   RefreshToken[]
+  otpCodes        OtpCode[]
+  venues          Venue[]          @relation("VenueOwner")
+  vendorProfile   Vendor?
+  bookings        Booking[]        @relation("CustomerBookings")
+  reviews         Review[]
+  wishlist        Wishlist[]
+  notifications   Notification[]
+  leads           Lead[]           @relation("LeadCustomer")
+  assignedLeads   Lead[]           @relation("LeadAssignee")
+  tasks           Task[]           @relation("TaskAssignee")
+  activities      Activity[]
+  auditLogs            AuditLog[]
+  adminLogs            AdminLog[]
+  payments             Payment[]
+  chatMessages         ChatMessage[]
+  salesExecutiveProfile SalesExecutiveProfile?
+  leadExecutiveProfile  LeadExecutiveProfile?
+  employee             Employee?
+  ownedBusinesses      Business[]           @relation("BusinessOwner")
+  onboardedBusinesses  Business[]           @relation("BusinessOnboarder")
+  loginHistory         LoginHistory[]
+  businessVerifications BusinessVerificationHistory[] @relation("VerificationActor")
+  businessReviews      BusinessReview[]
+  workspaceMemberships WorkspaceMember[]
+  workspaceInvitesSent WorkspaceInvitation[] @relation("WorkspaceInviter")
+  workspaceActivities  WorkspaceActivity[]
+  workspaceNotes       WorkspaceNote[]
+  workspaceDocuments   WorkspaceDocument[]
+  guestsAdded          EventGuest[]         @relation("GuestAddedBy")
+  employeeActivitiesActed EmployeeActivity[] @relation("EmployeeActivityActor")
+
+  // Booking Concierge (Lead Executive)
+  conciergeLeadsAsCustomer       ConciergeLead[]               @relation("ConciergeLeadCustomer")
+  conciergeLeadsAssigned         ConciergeLead[]               @relation("ConciergeLeadAssignee")
+  conciergeLeadAssignments       ConciergeLeadAssignment[]     @relation("ConciergeAssignmentAssignee")
+  conciergeLeadAssignmentsMade   ConciergeLeadAssignment[]     @relation("ConciergeAssignmentAssigner")
+  conciergeLeadStatusChanges     ConciergeLeadStatusHistory[]  @relation("ConciergeStatusChanger")
+  conciergeLeadTimelineEvents    ConciergeLeadTimeline[]       @relation("ConciergeTimelineActor")
+  conciergeLeadNotes             ConciergeLeadNote[]           @relation("ConciergeNoteAuthor")
+  conciergeLeadFollowUps         ConciergeLeadFollowUp[]       @relation("ConciergeFollowUpAssignee")
+  conciergeLeadTasks             ConciergeLeadTask[]           @relation("ConciergeTaskAssignee")
+  conciergeLeadCommunications    ConciergeLeadCommunication[]  @relation("ConciergeCommActor")
+  conciergeLeadRecommendations   ConciergeLeadRecommendation[] @relation("ConciergeRecommendationAuthor")
+  conciergeLeadAudits            ConciergeLeadAudit[]          @relation("ConciergeAuditActor")
+  conciergeLeadSiteVisitsCreated ConciergeLeadSiteVisit[]      @relation("ConciergeSiteVisitCreator")
+  conciergeLeadNegotiationsLogged ConciergeLeadNegotiationLog[] @relation("ConciergeNegotiationActor")
+  managedLeadExecutives          LeadExecutiveProfile[]        @relation("LeadExecutiveManager")
+  enquiryAssignmentsMade         EnquiryAssignment[]           @relation("EnquiryAssignmentAssigner")
+
+  // SaaS subscription foundation (Phase 1)
+  ownedOrganizations       Organization[]       @relation("OrganizationOwner")
+  organizationMemberships  OrganizationMember[]
+  subscriptionEvents       SubscriptionEvent[]  @relation("SubscriptionEventActor")
+  subscriptionHistoryActs  SubscriptionHistory[] @relation("SubscriptionHistoryActor")
+  saasAuditLogs            SaasAuditLog[]       @relation("SaasAuditActor")
+
+  @@index([email])
+  @@index([role])
+  @@index([status])
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  revokedAt DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([token])
+  @@map("refresh_tokens")
+}
+
+model OtpCode {
+  id        String   @id @default(cuid())
+  phone     String
+  code      String
+  expiresAt DateTime
+  verified  Boolean  @default(false)
+  attempts  Int      @default(0)
+  userId    String?
+  createdAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([phone])
+  @@map("otp_codes")
+}
+
+// ─── Cities & Locations ─────────────────────────────────────────────────────
+
+model City {
+  id        String   @id @default(cuid())
+  name      String
+  state     String
+  slug      String   @unique
+  image     String?
+  isPopular Boolean  @default(false)
+  latitude  Float?
+  longitude Float?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  venues     Venue[]
+  businesses Business[]
+  areas      Area[]
+
+  @@index([slug])
+  @@map("cities")
+}
+
+model Area {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String
+  cityId    String
+  isPopular Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  city City @relation(fields: [cityId], references: [id], onDelete: Cascade)
+
+  @@unique([cityId, slug])
+  @@index([cityId])
+  @@index([slug])
+  @@map("areas")
+}
+
+// ─── Venues ─────────────────────────────────────────────────────────────────
+
+enum VenueStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum VenueType {
+  BANQUET_HALL
+  CONVENTION_CENTER
+  LAWN
+  HOTEL
+  RESORT
+  RESTAURANT
+  AUDITORIUM
+}
+
+model Venue {
+  id              String      @id @default(cuid())
+  name            String
+  slug            String      @unique
+  description     String      @db.Text
+  shortDescription String?
+  type            VenueType
+  status          VenueStatus @default(DRAFT)
+  address         String
+  pincode         String
+  latitude        Float
+  longitude       Float
+  capacityMin     Int
+  capacityMax     Int
+  areaSqFt        Int?
+  rating          Float       @default(0)
+  reviewCount     Int         @default(0)
+  isFeatured      Boolean     @default(false)
+  isTrending      Boolean     @default(false)
+  basePrice       Decimal     @db.Decimal(12, 2)
+  currency        String      @default("INR")
+  gstNumber       String?
+  contactPhone    String?
+  contactEmail    String?
+  policies        String?     @db.Text
+  ownerId         String
+  cityId          String
+  approvedAt      DateTime?
+  approvedBy      String?
+  rejectionReason String?
+  viewCount       Int         @default(0)
+  bookingCount    Int         @default(0)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  deletedAt       DateTime?
+
+  owner        User              @relation("VenueOwner", fields: [ownerId], references: [id])
+  city         City              @relation(fields: [cityId], references: [id])
+  business     Business?         @relation(fields: [businessId], references: [id])
+  businessId   String?           @unique
+  images       VenueImage[]
+  amenities    VenueAmenity[]
+  pricingRules PricingRule[]
+  availability AvailabilitySlot[]
+  bookings     Booking[]
+  packages     Package[]
+  reviews      Review[]
+  wishlist     Wishlist[]
+  leads        Lead[]
+  analytics    VenueAnalytics[]
+  conciergeRecommendations ConciergeLeadRecommendation[]
+  conciergeSiteVisits      ConciergeLeadSiteVisit[]
+  conciergeNegotiationLogs ConciergeLeadNegotiationLog[]
+  enquiryAssignments       EnquiryAssignment[]
+
+  @@index([slug])
+  @@index([cityId])
+  @@index([ownerId])
+  @@index([status])
+  @@index([isFeatured])
+  @@index([rating])
+  @@map("venues")
+}
+
+model VenueImage {
+  id        String   @id @default(cuid())
+  venueId   String
+  url       String
+  publicId  String?
+  caption   String?
+  isPrimary Boolean  @default(false)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  venue Venue @relation(fields: [venueId], references: [id], onDelete: Cascade)
+
+  @@index([venueId])
+  @@map("venue_images")
+}
+
+model Amenity {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  icon      String?
+  category  String?
+  createdAt DateTime @default(now())
+
+  venues VenueAmenity[]
+
+  @@map("amenities")
+}
+
+model VenueAmenity {
+  id        String @id @default(cuid())
+  venueId   String
+  amenityId String
+
+  venue   Venue   @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  amenity Amenity @relation(fields: [amenityId], references: [id], onDelete: Cascade)
+
+  @@unique([venueId, amenityId])
+  @@map("venue_amenities")
+}
+
+model PricingRule {
+  id          String   @id @default(cuid())
+  venueId     String
+  name        String
+  dayOfWeek   Int?     // 0=Sunday, 6=Saturday, null=all days
+  startDate   DateTime?
+  endDate     DateTime?
+  multiplier  Decimal  @default(1.0) @db.Decimal(4, 2)
+  fixedPrice  Decimal? @db.Decimal(12, 2)
+  minGuests   Int?
+  maxGuests   Int?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  venue Venue @relation(fields: [venueId], references: [id], onDelete: Cascade)
+
+  @@index([venueId])
+  @@map("pricing_rules")
+}
+
+model AvailabilitySlot {
+  id          String   @id @default(cuid())
+  venueId     String
+  date        DateTime @db.Date
+  isAvailable Boolean  @default(true)
+  price       Decimal? @db.Decimal(12, 2)
+  notes       String?
+  bookingId   String?  @unique
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  venue   Venue    @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  booking Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+
+  @@unique([venueId, date])
+  @@index([venueId, date])
+  @@map("availability_slots")
+}
+
+// ─── Vendors & Packages ─────────────────────────────────────────────────────
+
+enum VendorStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum VendorCategory {
+  CATERING
+  DECORATION
+  PHOTOGRAPHY
+  MUSIC
+  LIGHTING
+  CAKE
+  RETURN_GIFT
+  TRANSPORT
+  OTHER
+}
+
+model Vendor {
+  id           String         @id @default(cuid())
+  userId       String         @unique
+  businessName String
+  category     VendorCategory
+  description  String?        @db.Text
+  status       VendorStatus   @default(PENDING)
+  gstNumber    String?
+  panNumber    String?
+  bankAccount  String?
+  ifscCode     String?
+  rating       Float          @default(0)
+  reviewCount  Int            @default(0)
+  city         String?
+  approvedAt   DateTime?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  deletedAt    DateTime?
+
+  user     User            @relation(fields: [userId], references: [id])
+  services VendorService[]
+  packages Package[]
+
+  @@index([category])
+  @@index([status])
+  @@map("vendors")
+}
+
+model VendorService {
+  id          String   @id @default(cuid())
+  vendorId    String
+  name        String
+  description String?
+  basePrice   Decimal  @db.Decimal(12, 2)
+  unit        String   @default("per_event")
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  vendor Vendor @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+
+  @@index([vendorId])
+  @@map("vendor_services")
+}
+
+enum PackageType {
+  VENUE
+  DECOR
+  CATERING
+  COMBO
+  ADDON
+}
+
+model Package {
+  id          String      @id @default(cuid())
+  name        String
+  description String?     @db.Text
+  type        PackageType
+  price       Decimal     @db.Decimal(12, 2)
+  venueId     String?
+  vendorId    String?
+  minGuests   Int?
+  maxGuests   Int?
+  inclusions  Json?
+  isActive    Boolean     @default(true)
+  isPopular   Boolean     @default(false)
+  image       String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  deletedAt   DateTime?
+
+  venue            Venue?            @relation(fields: [venueId], references: [id], onDelete: SetNull)
+  vendor           Vendor?           @relation(fields: [vendorId], references: [id], onDelete: SetNull)
+  bookingPackages  BookingPackage[]
+
+  @@index([venueId])
+  @@index([vendorId])
+  @@index([type])
+  @@map("packages")
+}
+
+// ─── Bookings ───────────────────────────────────────────────────────────────
+
+// Commercial booking lifecycle (payment advance lives on PaymentType, quotation on LeadStatus)
+enum BookingStatus {
+  INQUIRY
+  PENDING_OWNER_APPROVAL
+  CONFIRMED
+  PARTIALLY_PAID
+  FULLY_PAID
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  REFUNDED
+}
+
+enum EventType {
+  WEDDING
+  RECEPTION
+  BIRTHDAY
+  CORPORATE
+  CONFERENCE
+  ENGAGEMENT
+  ANNIVERSARY
+  COCKTAIL
+  BABY_SHOWER
+  OTHER
+}
+
+model Booking {
+  id              String        @id @default(cuid())
+  bookingNumber   String        @unique
+  customerId      String
+  businessId      String?
+  venueId         String?
+  eventType       EventType
+  eventDate       DateTime      @db.Date
+  eventStartTime  String?
+  eventEndTime    String?
+  guestCount      Int
+  status          BookingStatus @default(PENDING_OWNER_APPROVAL)
+  subtotal        Decimal       @db.Decimal(12, 2)
+  taxAmount       Decimal       @default(0) @db.Decimal(12, 2)
+  discountAmount  Decimal       @default(0) @db.Decimal(12, 2)
+  totalAmount     Decimal       @db.Decimal(12, 2)
+  paidAmount      Decimal       @default(0) @db.Decimal(12, 2)
+  advancePercent  Int           @default(30)
+  specialRequests String?       @db.Text
+  internalNotes   String?       @db.Text
+  couponId        String?
+  leadId          String?
+  cancelledAt     DateTime?
+  cancelReason    String?
+  completedAt     DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  deletedAt       DateTime?
+
+  customer         User                @relation("CustomerBookings", fields: [customerId], references: [id])
+  business         Business?           @relation(fields: [businessId], references: [id])
+  venue            Venue?              @relation(fields: [venueId], references: [id])
+  coupon           Coupon?             @relation(fields: [couponId], references: [id])
+  lead             Lead?               @relation(fields: [leadId], references: [id])
+  packages         BookingPackage[]
+  addons           BookingAddon[]
+  statusHistory    BookingStatusHistory[]
+  timeline         BookingTimeline[]
+  invoices         Invoice[]
+  payments         Payment[]
+  refunds          Refund[]
+  availabilitySlot AvailabilitySlot?
+  review           Review?
+  chatMessages     ChatMessage[]
+  eventGuests      EventGuest[]
+  workspace        EventWorkspace?
+  studio           EventStudio?
+  conciergeLead    ConciergeLead?  @relation("ConciergeConvertedBooking")
+
+  @@index([customerId])
+  @@index([businessId])
+  @@index([venueId])
+  @@index([status])
+  @@index([eventDate])
+  @@index([bookingNumber])
+  @@index([businessId, status, deletedAt])
+  @@index([businessId, eventDate, deletedAt])
+  @@index([customerId, status, deletedAt])
+  @@index([venueId, eventDate, deletedAt])
+  @@index([status, eventDate])
+  @@map("bookings")
+}
+
+model BookingPackage {
+  id        String  @id @default(cuid())
+  bookingId String
+  packageId String
+  quantity  Int     @default(1)
+  unitPrice Decimal @db.Decimal(12, 2)
+  totalPrice Decimal @db.Decimal(12, 2)
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  package Package @relation(fields: [packageId], references: [id])
+
+  @@index([bookingId])
+  @@map("booking_packages")
+}
+
+model BookingAddon {
+  id        String  @id @default(cuid())
+  bookingId String
+  name      String
+  category  String
+  quantity  Int     @default(1)
+  unitPrice Decimal @db.Decimal(12, 2)
+  totalPrice Decimal @db.Decimal(12, 2)
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId])
+  @@map("booking_addons")
+}
+
+model BookingStatusHistory {
+  id        String        @id @default(cuid())
+  bookingId String
+  fromStatus BookingStatus?
+  toStatus  BookingStatus
+  changedBy String?
+  reason    String?
+  createdAt DateTime      @default(now())
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId])
+  @@map("booking_status_history")
+}
+
+model BookingTimeline {
+  id          String   @id @default(cuid())
+  bookingId   String
+  title       String
+  description String?
+  eventAt     DateTime @default(now())
+  createdBy   String?
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId])
+  @@map("booking_timeline")
+}
+
+// ─── Payments & Invoices ────────────────────────────────────────────────────
+
+enum PaymentStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+enum PaymentMethod {
+  RAZORPAY
+  UPI
+  CARD
+  NET_BANKING
+  WALLET
+  CASH
+}
+
+enum PaymentType {
+  ADVANCE
+  PARTIAL
+  FULL
+  REFUND
+}
+
+model Payment {
+  id                String        @id @default(cuid())
+  paymentNumber     String        @unique
+  bookingId         String
+  userId            String
+  amount            Decimal       @db.Decimal(12, 2)
+  status            PaymentStatus @default(PENDING)
+  method            PaymentMethod @default(RAZORPAY)
+  type              PaymentType
+  razorpayOrderId   String?
+  razorpayPaymentId String?
+  razorpaySignature String?
+  commissionAmount  Decimal       @default(0) @db.Decimal(12, 2)
+  vendorPayout      Decimal       @default(0) @db.Decimal(12, 2)
+  metadata          Json?
+  paidAt            DateTime?
+  failedAt          DateTime?
+  failureReason     String?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  deletedAt         DateTime?
+
+  booking Booking  @relation(fields: [bookingId], references: [id])
+  user    User     @relation(fields: [userId], references: [id])
+  refunds Refund[]
+  invoice Invoice? @relation(fields: [invoiceId], references: [id])
+  invoiceId String?
+
+  @@index([bookingId])
+  @@index([userId])
+  @@index([status])
+  @@index([paymentNumber])
+  @@index([bookingId, status])
+  @@index([status, paidAt])
+  @@index([userId, status])
+  @@map("payments")
+}
+
+enum InvoiceStatus {
+  DRAFT
+  SENT
+  PAID
+  OVERDUE
+  CANCELLED
+}
+
+model Invoice {
+  id            String        @id @default(cuid())
+  invoiceNumber String        @unique
+  bookingId     String
+  status        InvoiceStatus @default(DRAFT)
+  subtotal      Decimal       @db.Decimal(12, 2)
+  cgstAmount    Decimal       @default(0) @db.Decimal(12, 2)
+  sgstAmount    Decimal       @default(0) @db.Decimal(12, 2)
+  igstAmount    Decimal       @default(0) @db.Decimal(12, 2)
+  totalAmount   Decimal       @db.Decimal(12, 2)
+  dueDate       DateTime?
+  paidAt        DateTime?
+  pdfUrl        String?
+  billingName   String?
+  billingAddress String?
+  billingGstin  String?
+  notes         String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  deletedAt     DateTime?
+
+  booking  Booking   @relation(fields: [bookingId], references: [id])
+  payments Payment[]
+
+  @@index([bookingId])
+  @@index([invoiceNumber])
+  @@index([status])
+  @@map("invoices")
+}
+
+model Refund {
+  id               String        @id @default(cuid())
+  refundNumber     String        @unique
+  paymentId        String
+  bookingId        String
+  amount           Decimal       @db.Decimal(12, 2)
+  status           PaymentStatus @default(PENDING)
+  reason           String?
+  razorpayRefundId String?
+  processedAt      DateTime?
+  processedBy      String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  deletedAt        DateTime?
+
+  payment Payment @relation(fields: [paymentId], references: [id])
+  booking Booking @relation(fields: [bookingId], references: [id])
+
+  @@index([paymentId])
+  @@index([bookingId])
+  @@map("refunds")
+}
+
+model Coupon {
+  id            String    @id @default(cuid())
+  code          String    @unique
+  description   String?
+  discountType  String    @default("percentage") // percentage | fixed
+  discountValue Decimal   @db.Decimal(12, 2)
+  minOrderValue Decimal?  @db.Decimal(12, 2)
+  maxDiscount   Decimal?  @db.Decimal(12, 2)
+  usageLimit    Int?
+  usedCount     Int       @default(0)
+  validFrom     DateTime
+  validUntil    DateTime
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  deletedAt     DateTime?
+
+  bookings Booking[]
+
+  @@index([code])
+  @@map("coupons")
+}
+
+// ─── Reviews ────────────────────────────────────────────────────────────────
+
+model Review {
+  id        String   @id @default(cuid())
+  venueId   String
+  userId    String
+  bookingId String?  @unique
+  rating    Int      // 1-5
+  title     String?
+  comment   String?  @db.Text
+  pros      String?
+  cons      String?
+  isVerified Boolean @default(false)
+  isPublished Boolean @default(true)
+  response  String?  @db.Text
+  respondedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+
+  venue   Venue    @relation(fields: [venueId], references: [id])
+  user    User     @relation(fields: [userId], references: [id])
+  booking Booking? @relation(fields: [bookingId], references: [id])
+
+  @@index([venueId])
+  @@index([userId])
+  @@index([rating])
+  @@map("reviews")
+}
+
+model Wishlist {
+  id        String   @id @default(cuid())
+  userId    String
+  venueId   String
+  createdAt DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  venue Venue @relation(fields: [venueId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, venueId])
+  @@map("wishlists")
+}
+
+// ─── CRM ────────────────────────────────────────────────────────────────────
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  NEGOTIATION
+  QUOTATION_SENT
+  WON
+  LOST
+}
+
+enum LeadSource {
+  WEBSITE
+  PHONE
+  REFERRAL
+  WALK_IN
+  SOCIAL_MEDIA
+  ADVERTISEMENT
+  MARKETPLACE
+}
+
+model Lead {
+  id              String     @id @default(cuid())
+  leadNumber      String     @unique
+  customerId      String?
+  assigneeId      String?
+  venueId         String?
+  businessId      String?
+  status          LeadStatus @default(NEW)
+  source          LeadSource @default(WEBSITE)
+  firstName       String
+  lastName        String?
+  email           String?
+  phone           String
+  eventType       EventType?
+  eventDate       DateTime?  @db.Date
+  guestCount      Int?
+  budget          Decimal?   @db.Decimal(12, 2)
+  notes           String?    @db.Text
+  lostReason      String?
+  quotationAmount Decimal?   @db.Decimal(12, 2)
+  followUpAt      DateTime?
+  convertedAt     DateTime?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+  deletedAt       DateTime?
+
+  customer         User?             @relation("LeadCustomer", fields: [customerId], references: [id])
+  assignee         User?             @relation("LeadAssignee", fields: [assigneeId], references: [id])
+  venue            Venue?            @relation(fields: [venueId], references: [id])
+  business         Business?         @relation(fields: [businessId], references: [id], onDelete: SetNull)
+  /// Bridge to MasterEnquiry (ConciergeLead). Lifecycle status should be read from masterEnquiry.
+  masterEnquiryId  String?
+  activities       Activity[]
+  tasks            Task[]
+  bookings         Booking[]
+  platformEnquiry  PlatformEnquiry?
+  masterEnquiry    ConciergeLead? @relation(fields: [masterEnquiryId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@index([assigneeId])
+  @@index([venueId])
+  @@index([businessId])
+  @@index([leadNumber])
+  @@index([masterEnquiryId])
+  @@index([assigneeId, status, deletedAt])
+  @@index([venueId, status, deletedAt])
+  @@index([businessId, status, deletedAt])
+  @@index([status, followUpAt])
+  @@map("leads")
+}
+
+enum ActivityType {
+  CALL
+  EMAIL
+  MEETING
+  NOTE
+  TASK
+  QUOTATION
+  FOLLOW_UP
+}
+
+model Activity {
+  id          String       @id @default(cuid())
+  leadId      String?
+  userId      String
+  type        ActivityType
+  title       String
+  description String?      @db.Text
+  metadata    Json?
+  createdAt   DateTime     @default(now())
+
+  lead Lead? @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  user User  @relation(fields: [userId], references: [id])
+
+  @@index([leadId])
+  @@index([userId])
+  @@map("activities")
+}
+
+enum TaskStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+model Task {
+  id          String       @id @default(cuid())
+  leadId      String?
+  businessId  String?
+  assigneeId  String
+  title       String
+  description String?
+  status      TaskStatus   @default(PENDING)
+  priority    TaskPriority @default(MEDIUM)
+  dueAt       DateTime?
+  completedAt DateTime?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  deletedAt   DateTime?
+
+  lead     Lead?     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  business Business? @relation(fields: [businessId], references: [id], onDelete: SetNull)
+  assignee User      @relation("TaskAssignee", fields: [assigneeId], references: [id])
+
+  @@index([assigneeId])
+  @@index([businessId])
+  @@index([status])
+  @@index([dueAt])
+  @@map("tasks")
+}
+
+// ─── Notifications ──────────────────────────────────────────────────────────
+
+enum NotificationType {
+  BOOKING_CREATED
+  BOOKING_APPROVED
+  BOOKING_REJECTED
+  BOOKING_CANCELLED
+  BOOKING_COUNTER_OFFER
+  BOOKING_INFO_REQUEST
+  PAYMENT_RECEIVED
+  REFUND_PROCESSED
+  NEW_LEAD
+  NEW_REVIEW
+  VENUE_APPROVED
+  VENUE_REJECTED
+  BUSINESS_SUBMITTED
+  BUSINESS_APPROVED
+  BUSINESS_REJECTED
+  BUSINESS_CHANGES_REQUESTED
+  BUSINESS_SUSPENDED
+  OWNER_ACCOUNT_CREATED
+  TASK_REMINDER
+  SYSTEM
+  GUEST_ADDED
+  GUEST_UPDATED
+  INVITATION_SENT
+  RSVP_RECEIVED
+  WORKSPACE_INVITE
+  WORKSPACE_MEMBER_JOINED
+  WORKSPACE_ACTIVITY
+  WORKSPACE_DOCUMENT
+  WORKSPACE_NOTE
+  WORKSPACE_TASK
+  SUBSCRIPTION_TRIAL_ENDING
+  SUBSCRIPTION_TRIAL_ENDED
+  SUBSCRIPTION_RENEWAL_DUE
+  SUBSCRIPTION_PAST_DUE
+  SUBSCRIPTION_GRACE_STARTED
+  SUBSCRIPTION_EXPIRED
+  SUBSCRIPTION_CANCELLED
+  SUBSCRIPTION_RENEWED
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  type      NotificationType
+  title     String
+  message   String
+  data      Json?
+  isRead    Boolean          @default(false)
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+  deletedAt DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+  @@index([createdAt])
+  @@map("notifications")
+}
+
+// ─── Chat ───────────────────────────────────────────────────────────────────
+
+model ChatMessage {
+  id        String   @id @default(cuid())
+  bookingId String?
+  senderId  String
+  message   String   @db.Text
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  booking Booking? @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  sender  User     @relation(fields: [senderId], references: [id])
+
+  @@index([bookingId])
+  @@index([senderId])
+  @@map("chat_messages")
+}
+
+// ─── Analytics ──────────────────────────────────────────────────────────────
+
+model PlatformAnalytics {
+  id               String   @id @default(cuid())
+  date             DateTime @db.Date @unique
+  totalRevenue     Decimal  @default(0) @db.Decimal(14, 2)
+  totalBookings    Int      @default(0)
+  newCustomers     Int      @default(0)
+  newVenues        Int      @default(0)
+  cancelledBookings Int     @default(0)
+  refundAmount     Decimal  @default(0) @db.Decimal(14, 2)
+  commissionEarned Decimal  @default(0) @db.Decimal(14, 2)
+  averageOrderValue Decimal @default(0) @db.Decimal(12, 2)
+  conversionRate   Float    @default(0)
+  occupancyRate    Float    @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([date])
+  @@map("platform_analytics")
+}
+
+model VenueAnalytics {
+  id            String   @id @default(cuid())
+  venueId       String
+  date          DateTime @db.Date
+  revenue       Decimal  @default(0) @db.Decimal(14, 2)
+  bookings      Int      @default(0)
+  views         Int      @default(0)
+  inquiries     Int      @default(0)
+  occupancyRate Float    @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  venue Venue @relation(fields: [venueId], references: [id], onDelete: Cascade)
+
+  @@unique([venueId, date])
+  @@index([venueId])
+  @@index([date])
+  @@map("venue_analytics")
+}
+
+// ─── AI Recommendations ─────────────────────────────────────────────────────
+
+model AiRecommendation {
+  id        String   @id @default(cuid())
+  userId    String?
+  venueId   String?
+  type      String   // venue_recommendation, budget_planner, package_recommendation, etc.
+  input     Json?
+  output    Json
+  model     String   @default("gpt-4o-mini")
+  tokens    Int?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([type])
+  @@map("ai_recommendations")
+}
+
+// ─── Audit & Admin Logs ─────────────────────────────────────────────────────
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  action     String
+  entity     String
+  entityId   String?
+  oldData    Json?
+  newData    Json?
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([entity, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+model AdminLog {
+  id        String   @id @default(cuid())
+  adminId   String
+  action    String
+  details   String?  @db.Text
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  admin User @relation(fields: [adminId], references: [id])
+
+  @@index([adminId])
+  @@index([createdAt])
+  @@map("admin_logs")
+}
+
+// ─── Blog ───────────────────────────────────────────────────────────────────
+
+model BlogPost {
+  id          String   @id @default(cuid())
+  title       String
+  slug        String   @unique
+  excerpt     String?
+  content     String   @db.Text
+  coverImage  String?
+  author      String?
+  tags        String[]
+  isPublished Boolean  @default(false)
+  publishedAt DateTime?
+  viewCount   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([slug])
+  @@index([isPublished])
+  @@map("blog_posts")
+}
+
+// ─── System Config ──────────────────────────────────────────────────────────
+
+model SystemConfig {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     String   @db.Text
+  type      String   @default("string")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("system_config")
+}
+
+// ─── Disputes & Fraud ───────────────────────────────────────────────────────
+
+enum DisputeStatus {
+  OPEN
+  UNDER_REVIEW
+  RESOLVED
+  CLOSED
+}
+
+model Dispute {
+  id          String        @id @default(cuid())
+  bookingId   String?
+  paymentId   String?
+  raisedBy    String
+  reason      String
+  description String?       @db.Text
+  status      DisputeStatus @default(OPEN)
+  resolution  String?
+  resolvedBy  String?
+  resolvedAt  DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([status])
+  @@map("disputes")
+}
+
+model FraudAlert {
+  id          String   @id @default(cuid())
+  entityType  String
+  entityId    String
+  alertType   String
+  severity    String   @default("medium")
+  description String
+  isResolved  Boolean  @default(false)
+  resolvedAt  DateTime?
+  metadata    Json?
+  createdAt   DateTime @default(now())
+
+  @@index([isResolved])
+  @@index([severity])
+  @@map("fraud_alerts")
+}
+
+// ─── Business Engine (Onboarding → Verification → Operations) ───────────────
+
+enum BusinessType {
+  VENUE
+  CATERER
+  DECORATOR
+  DJ
+  PHOTOGRAPHER
+  MAKEUP_ARTIST
+  MEHENDI_ARTIST
+  BAND
+  EVENT_PLANNER
+  OTHER
+}
+
+enum BusinessStatus {
+  DRAFT
+  PENDING_VERIFICATION
+  CHANGES_REQUESTED
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+model SalesExecutiveProfile {
+  id           String     @id @default(cuid())
+  userId       String     @unique
+  assignedArea String?
+  assignedCity String?
+  joiningDate  DateTime   @default(now())
+  notes        String?    @db.Text
+  status       UserStatus @default(ACTIVE)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([assignedCity])
+  @@map("sales_executive_profiles")
+}
+
+model Business {
+  id                   String         @id @default(cuid())
+  type                 BusinessType
+  status               BusinessStatus @default(PENDING_VERIFICATION)
+  slug                 String         @unique
+  businessName         String
+  ownerName            String
+  ownerEmail           String
+  ownerPhone           String
+  gstNumber            String?
+  panNumber            String?
+  registrationNumber   String?
+  description          String?        @db.Text
+  shortDescription     String?
+  address              String
+  city                 String
+  state                String
+  pincode              String
+  latitude             Float?
+  longitude            Float?
+  capacityMin          Int?
+  capacityMax          Int?
+  basePrice            Decimal?       @db.Decimal(12, 2)
+  currency             String         @default("INR")
+  amenities            Json?
+  /// Structured matching profile for recommendation engine
+  indoorOutdoor        ConciergeIndoorOutdoor?
+  foodOptions          Json?
+  parkingAvailable     Boolean        @default(false)
+  parkingCapacity      Int?
+  roomsAvailable       Boolean        @default(false)
+  roomsCount           Int?
+  avFeatures           Json?
+  styleTags            Json?
+  operatingHours       Json?
+  cancellationPolicy   String?        @db.Text
+  terms                String?        @db.Text
+  primaryContactName   String?
+  primaryContactPhone  String?
+  secondaryContactName String?
+  secondaryContactPhone String?
+  bankAccountName      String?
+  bankAccountNumber    String?
+  bankIfsc             String?
+  kycStatus            String?
+  rating               Float          @default(0)
+  reviewCount          Int            @default(0)
+  viewCount            Int            @default(0)
+  bookingCount         Int            @default(0)
+  isFeatured           Boolean        @default(false)
+  rejectionReason      String?        @db.Text
+  changeRequestNotes   String?        @db.Text
+  approvedAt           DateTime?
+  approvedById         String?
+  suspendedAt          DateTime?
+  ownerId              String?
+  onboardedById        String
+  cityId               String?
+  venueType            VenueType?
+  organizationId       String?
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+  deletedAt            DateTime?
+
+  owner         User?                         @relation("BusinessOwner", fields: [ownerId], references: [id])
+  onboardedBy   User                          @relation("BusinessOnboarder", fields: [onboardedById], references: [id])
+  cityRef       City?                         @relation(fields: [cityId], references: [id])
+  organization  Organization?                 @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  venue         Venue?
+  images        BusinessImage[]
+  documents     BusinessDocument[]
+  packages      BusinessPackage[]
+  availability  BusinessAvailability[]
+  verifications BusinessVerificationHistory[]
+  bookings      Booking[]
+  reviews       BusinessReview[]
+  leads         Lead[]
+  tasks         Task[]
+  staff         BusinessStaff[]
+  inventory     InventoryItem[]
+  conciergeRecommendations ConciergeLeadRecommendation[]
+  conciergeSiteVisits      ConciergeLeadSiteVisit[]
+  conciergeNegotiationLogs ConciergeLeadNegotiationLog[]
+  enquiryAssignments       EnquiryAssignment[]
+
+  @@index([slug])
+  @@index([status])
+  @@index([type])
+  @@index([ownerId])
+  @@index([onboardedById])
+  @@index([organizationId])
+  @@index([city])
+  @@index([status, deletedAt, city])
+  @@index([ownerId, status, deletedAt])
+  @@index([type, status, deletedAt])
+  @@map("businesses")
+}
+
+enum StaffStatus {
+  ACTIVE
+  INACTIVE
+}
+
+model BusinessStaff {
+  id         String      @id @default(cuid())
+  businessId String
+  name       String
+  email      String?
+  phone      String?
+  role       String      @default("STAFF")
+  status     StaffStatus @default(ACTIVE)
+  notes      String?
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  deletedAt  DateTime?
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId])
+  @@index([status])
+  @@map("business_staff")
+}
+
+model InventoryItem {
+  id           String    @id @default(cuid())
+  businessId   String
+  name         String
+  sku          String?
+  category     String    @default("General")
+  quantity     Int       @default(0)
+  unit         String    @default("pcs")
+  reorderLevel Int?
+  unitCost     Decimal?  @db.Decimal(12, 2)
+  notes        String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId])
+  @@index([category])
+  @@map("inventory_items")
+}
+
+model BusinessImage {
+  id           String    @id @default(cuid())
+  businessId   String
+  url          String
+  publicId     String?
+  assetId      String?
+  width        Int?
+  height       Int?
+  format       String?
+  bytes        Int?
+  resourceType String?
+  mediaAssetId String?   @unique
+  caption      String?
+  isPrimary    Boolean   @default(false)
+  sortOrder    Int       @default(0)
+  createdAt    DateTime  @default(now())
+  deletedAt    DateTime?
+
+  business   Business    @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  mediaAsset MediaAsset? @relation(fields: [mediaAssetId], references: [id], onDelete: SetNull)
+
+  @@index([businessId])
+  @@map("business_images")
+}
+
+model BusinessDocument {
+  id         String    @id @default(cuid())
+  businessId String
+  type       String
+  name       String
+  url        String
+  publicId   String?
+  createdAt  DateTime  @default(now())
+  deletedAt  DateTime?
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId])
+  @@map("business_documents")
+}
+
+model BusinessPackage {
+  id          String    @id @default(cuid())
+  businessId  String
+  name        String
+  description String?   @db.Text
+  price       Decimal   @db.Decimal(12, 2)
+  minGuests   Int?
+  maxGuests   Int?
+  inclusions  Json?
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId])
+  @@map("business_packages")
+}
+
+model BusinessAvailability {
+  id         String   @id @default(cuid())
+  businessId String
+  date       DateTime @db.Date
+  isAvailable Boolean @default(true)
+  price      Decimal? @db.Decimal(12, 2)
+  notes      String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, date])
+  @@index([businessId])
+  @@index([businessId, date, isAvailable])
+  @@map("business_availability")
+}
+
+model BusinessVerificationHistory {
+  id         String         @id @default(cuid())
+  businessId String
+  fromStatus BusinessStatus?
+  toStatus   BusinessStatus
+  action     String
+  notes      String?        @db.Text
+  actorId    String
+  createdAt  DateTime       @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  actor    User     @relation("VerificationActor", fields: [actorId], references: [id])
+
+  @@index([businessId])
+  @@index([createdAt])
+  @@map("business_verification_history")
+}
+
+model BusinessReview {
+  id         String   @id @default(cuid())
+  businessId String
+  userId     String
+  bookingId  String?  @unique
+  rating     Int
+  title      String?
+  comment    String?  @db.Text
+  isPublished Boolean @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id])
+
+  @@index([businessId])
+  @@index([userId])
+  @@map("business_reviews")
+}
+
+model LoginHistory {
+  id        String    @id @default(cuid())
+  userId    String
+  ipAddress String?
+  userAgent String?
+  browser   String?
+  os        String?
+  device    String?
+  success   Boolean   @default(true)
+  logoutAt  DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([createdAt])
+  @@map("login_history")
+}
+
+// ─── Shared Employee (Sales + Lead + future staff roles) ────────────────────
+
+enum AttendanceSource {
+  PORTAL
+  ADMIN
+}
+
+model Employee {
+  id           String     @id @default(cuid())
+  userId       String     @unique
+  employeeCode String     @unique
+  role         UserRole
+  joiningDate  DateTime   @default(now())
+  status       UserStatus @default(ACTIVE)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  deletedAt    DateTime?
+
+  user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  attendanceSessions AttendanceSession[]
+  activities         EmployeeActivity[]
+
+  @@index([role])
+  @@index([status])
+  @@index([joiningDate])
+  @@index([deletedAt])
+  @@map("employees")
+}
+
+model AttendanceSession {
+  id              String           @id @default(cuid())
+  employeeId      String
+  checkInAt       DateTime
+  checkOutAt      DateTime?
+  checkInIp       String?
+  checkOutIp      String?
+  checkInBrowser  String?
+  checkInOs       String?
+  checkInUserAgent String?
+  source          AttendanceSource @default(PORTAL)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId])
+  @@index([checkInAt])
+  @@index([employeeId, checkOutAt])
+  @@map("attendance_sessions")
+}
+
+model EmployeeActivity {
+  id          String   @id @default(cuid())
+  employeeId  String
+  actorUserId String?
+  action      String
+  meta        Json?
+  createdAt   DateTime @default(now())
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  actor    User?    @relation("EmployeeActivityActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([employeeId])
+  @@index([createdAt])
+  @@index([action])
+  @@map("employee_activities")
+}
+
+// ─── Event Guests (Customer Dashboard) ──────────────────────────────────────
+
+enum GuestSide {
+  BRIDE
+  GROOM
+  BOTH
+  OTHER
+}
+
+enum GuestCategory {
+  FAMILY
+  FRIENDS
+  VIP
+  KIDS
+  VENDOR
+  OTHERS
+}
+
+enum RsvpStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  MAYBE
+}
+
+enum InvitationStatus {
+  NOT_SENT
+  SENT
+  DELIVERED
+  OPENED
+  FAILED
+}
+
+enum MealPreference {
+  VEG
+  NON_VEG
+  VEGAN
+  JAIN
+  KIDS_MEAL
+  NONE
+}
+
+enum GuestOwnerType {
+  BRIDE_SIDE
+  GROOM_SIDE
+  BOTH_FAMILIES
+  VIP
+  VENDOR
+  INTERNAL
+}
+
+model EventGuest {
+  id               String           @id @default(cuid())
+  bookingId        String
+  fullName         String
+  phone            String?
+  email            String?
+  side             GuestSide        @default(BRIDE)
+  category         GuestCategory    @default(FRIENDS)
+  guestOwnerType   GuestOwnerType   @default(BRIDE_SIDE)
+  familyGroup      String?
+  relationship     String?
+  addedById        String?
+  familyMembers    Int              @default(1)
+  mealPreference   MealPreference   @default(VEG)
+  parkingRequired  Boolean          @default(false)
+  roomRequired     Boolean          @default(false)
+  notes            String?          @db.Text
+  rsvpStatus       RsvpStatus       @default(PENDING)
+  invitationStatus InvitationStatus @default(NOT_SENT)
+  invitationTemplateId String?
+  qrToken          String           @unique @default(cuid())
+  checkedIn        Boolean          @default(false)
+  checkedInAt      DateTime?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  deletedAt        DateTime?
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  addedBy User?   @relation("GuestAddedBy", fields: [addedById], references: [id], onDelete: SetNull)
+
+  @@index([bookingId])
+  @@index([rsvpStatus])
+  @@index([invitationStatus])
+  @@index([category])
+  @@index([guestOwnerType])
+  @@index([addedById])
+  @@map("event_guests")
+}
+
+// ─── Event Workspace & Collaboration ────────────────────────────────────────
+
+enum WorkspaceRole {
+  EVENT_OWNER
+  CO_OWNER
+  FAMILY_MEMBER
+  WEDDING_PLANNER
+  VIEWER
+}
+
+enum WorkspaceMemberStatus {
+  ACTIVE
+  SUSPENDED
+  LEFT
+}
+
+enum WorkspaceInvitationStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  EXPIRED
+  REVOKED
+}
+
+enum WorkspacePrivacy {
+  PRIVATE
+  INVITE_ONLY
+}
+
+enum WorkspaceActivityCategory {
+  GUESTS
+  COLLABORATION
+  TASKS
+  TIMELINE
+  VENDORS
+  PAYMENTS
+  DOCUMENTS
+  NOTES
+  SETTINGS
+}
+
+model EventWorkspace {
+  id        String           @id @default(cuid())
+  bookingId String           @unique
+  name      String
+  imageUrl  String?
+  privacy   WorkspacePrivacy @default(INVITE_ONLY)
+  settings  Json?
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  booking     Booking                 @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  members     WorkspaceMember[]
+  invitations WorkspaceInvitation[]
+  activities  WorkspaceActivity[]
+  notes       WorkspaceNote[]
+  documents   WorkspaceDocument[]
+
+  @@map("event_workspaces")
+}
+
+model WorkspaceMember {
+  id          String                @id @default(cuid())
+  workspaceId String
+  userId      String
+  role        WorkspaceRole
+  status      WorkspaceMemberStatus @default(ACTIVE)
+  permissions Json?
+  invitedById String?
+  joinedAt    DateTime              @default(now())
+  suspendedAt DateTime?
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+
+  workspace EventWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, userId])
+  @@index([userId])
+  @@index([workspaceId, status])
+  @@map("workspace_members")
+}
+
+model WorkspaceInvitation {
+  id          String                    @id @default(cuid())
+  workspaceId String
+  email       String?
+  phone       String?
+  role        WorkspaceRole
+  status      WorkspaceInvitationStatus @default(PENDING)
+  token       String                    @unique @default(cuid())
+  invitedById String
+  message     String?                   @db.Text
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  createdAt   DateTime                  @default(now())
+  updatedAt   DateTime                  @updatedAt
+
+  workspace EventWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  invitedBy User           @relation("WorkspaceInviter", fields: [invitedById], references: [id])
+
+  @@index([workspaceId, status])
+  @@index([token])
+  @@map("workspace_invitations")
+}
+
+model WorkspaceActivity {
+  id          String                    @id @default(cuid())
+  workspaceId String
+  actorId     String
+  action      String
+  category    WorkspaceActivityCategory
+  metadata    Json?
+  createdAt   DateTime                  @default(now())
+
+  workspace EventWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  actor     User           @relation(fields: [actorId], references: [id])
+
+  @@index([workspaceId, createdAt])
+  @@map("workspace_activities")
+}
+
+model WorkspaceNote {
+  id          String   @id @default(cuid())
+  workspaceId String
+  authorId    String
+  content     String   @db.Text
+  mentions    Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  workspace EventWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  author    User           @relation(fields: [authorId], references: [id])
+
+  @@index([workspaceId, createdAt])
+  @@map("workspace_notes")
+}
+
+model WorkspaceDocument {
+  id           String   @id @default(cuid())
+  workspaceId  String
+  uploadedById String
+  fileName     String
+  fileUrl      String
+  mimeType     String
+  fileSize     Int
+  category     String?
+  createdAt    DateTime @default(now())
+
+  workspace  EventWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  uploadedBy User           @relation(fields: [uploadedById], references: [id])
+
+  @@index([workspaceId, createdAt])
+  @@map("workspace_documents")
+}
+
+// ─── Wedding Planning Studio ────────────────────────────────────────────────
+
+enum StudioFavoriteType {
+  THEME
+  INSPIRATION
+  PALETTE
+  MOOD_BOARD
+  DECORATION
+}
+
+model EventStudio {
+  id              String   @id @default(cuid())
+  bookingId       String   @unique
+  selectedThemeId String?
+  aiAnswers       Json?
+  aiResult        Json?
+  recentViewed    Json?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  booking              Booking                     @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  favorites            StudioFavorite[]
+  moodBoards           StudioMoodBoard[]
+  checklistItems       StudioChecklistItem[]
+  decorationSelections StudioDecorationSelection[]
+  inspirationNotes     StudioInspirationNote[]
+
+  @@map("event_studios")
+}
+
+model StudioFavorite {
+  id        String             @id @default(cuid())
+  studioId  String
+  userId    String
+  refType   StudioFavoriteType
+  refId     String
+  metadata  Json?
+  createdAt DateTime           @default(now())
+
+  studio EventStudio @relation(fields: [studioId], references: [id], onDelete: Cascade)
+
+  @@unique([studioId, userId, refType, refId])
+  @@index([studioId, refType])
+  @@map("studio_favorites")
+}
+
+model StudioMoodBoard {
+  id          String   @id @default(cuid())
+  studioId    String
+  name        String
+  createdById String
+  shared      Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  studio EventStudio           @relation(fields: [studioId], references: [id], onDelete: Cascade)
+  items  StudioMoodBoardItem[]
+
+  @@index([studioId])
+  @@map("studio_mood_boards")
+}
+
+model StudioMoodBoardItem {
+  id          String @id @default(cuid())
+  moodBoardId String
+  imageUrl    String
+  caption     String?
+  sortOrder   Int    @default(0)
+
+  moodBoard StudioMoodBoard @relation(fields: [moodBoardId], references: [id], onDelete: Cascade)
+
+  @@index([moodBoardId])
+  @@map("studio_mood_board_items")
+}
+
+model StudioChecklistItem {
+  id          String    @id @default(cuid())
+  studioId    String
+  taskKey     String
+  completed   Boolean   @default(false)
+  completedAt DateTime?
+  completedBy String?
+
+  studio EventStudio @relation(fields: [studioId], references: [id], onDelete: Cascade)
+
+  @@unique([studioId, taskKey])
+  @@map("studio_checklist_items")
+}
+
+model StudioDecorationSelection {
+  id        String   @id @default(cuid())
+  studioId  String
+  sectionId String
+  conceptId String
+  savedById String
+  createdAt DateTime @default(now())
+
+  studio EventStudio @relation(fields: [studioId], references: [id], onDelete: Cascade)
+
+  @@unique([studioId, sectionId, conceptId])
+  @@index([studioId, sectionId])
+  @@map("studio_decoration_selections")
+}
+
+model StudioInspirationNote {
+  id            String   @id @default(cuid())
+  studioId      String
+  inspirationId String
+  userId        String
+  note          String   @db.Text
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  studio EventStudio @relation(fields: [studioId], references: [id], onDelete: Cascade)
+
+  @@index([studioId, inspirationId])
+  @@map("studio_inspiration_notes")
+}
+
+// ─── SaaS Subscription Foundation (Phase 1) ─────────────────────────────────
+// Additive only. Does not alter booking commerce (Payment / Invoice / Coupon).
+// Enforcement, APIs, and UI ship in later phases.
+
+enum OrganizationStatus {
+  ACTIVE
+  SUSPENDED
+  CLOSED
+}
+
+enum OrganizationMemberRole {
+  OWNER
+  ADMIN
+  BILLING
+  MEMBER
+}
+
+enum OrganizationMemberStatus {
+  ACTIVE
+  INVITED
+  SUSPENDED
+  REMOVED
+}
+
+enum FeatureType {
+  BOOLEAN
+  LIMIT
+  QUOTA
+}
+
+enum FeatureResetPeriod {
+  NEVER
+  MONTHLY
+  QUARTERLY
+  YEARLY
+}
+
+enum PlanVersionStatus {
+  DRAFT
+  ACTIVE
+  RETIRED
+}
+
+enum BillingInterval {
+  MONTHLY
+  YEARLY
+  LIFETIME
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  GRACE_PERIOD
+  CANCELLED
+  EXPIRED
+  SUSPENDED
+}
+
+enum SubscriptionEventType {
+  CREATED
+  TRIAL_STARTED
+  TRIAL_ENDED
+  ACTIVATED
+  RENEWED
+  UPGRADED
+  DOWNGRADED
+  PAST_DUE
+  GRACE_STARTED
+  GRACE_ENDED
+  CANCELLED
+  EXPIRED
+  SUSPENDED
+  REACTIVATED
+  LIMIT_CHANGED
+  MANUAL_OVERRIDE
+  NOTE
+}
+
+enum SubscriptionChangeType {
+  ASSIGNED
+  UPGRADE
+  DOWNGRADE
+  RENEWAL
+  PLAN_VERSION_MIGRATE
+  REACTIVATION
+  MANUAL
+}
+
+enum BillingInvoiceStatus {
+  DRAFT
+  OPEN
+  PAID
+  VOID
+  UNCOLLECTIBLE
+}
+
+enum BillingPaymentStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+enum BillingCouponType {
+  PERCENTAGE
+  FIXED
+}
+
+/// SaaS tenant / billing account. Groups businesses under one subscription.
+model Organization {
+  id                  String             @id @default(cuid())
+  name                String
+  slug                String             @unique
+  ownerId             String
+  status              OrganizationStatus @default(ACTIVE)
+  billingEmail        String?
+  metadata            Json?
+  /// Round-robin cursor for platform lead allocation (Phase 8).
+  lastLeadAllocatedAt DateTime?
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+  deletedAt           DateTime?
+
+  owner         User                  @relation("OrganizationOwner", fields: [ownerId], references: [id])
+  members       OrganizationMember[]
+  businesses    Business[]
+  subscriptions Subscription[]
+  usageCounters UsageCounter[]
+  invoices      BillingInvoice[]
+  payments      BillingPayment[]
+  auditLogs     SaasAuditLog[]
+
+  @@index([ownerId])
+  @@index([status])
+  @@index([deletedAt])
+  @@index([lastLeadAllocatedAt])
+  @@map("organizations")
+}
+
+model OrganizationMember {
+  id             String                   @id @default(cuid())
+  organizationId String
+  userId         String
+  role           OrganizationMemberRole   @default(MEMBER)
+  status         OrganizationMemberStatus @default(ACTIVE)
+  invitedAt      DateTime?
+  joinedAt       DateTime                 @default(now())
+  createdAt      DateTime                 @default(now())
+  updatedAt      DateTime                 @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+  @@index([organizationId, status])
+  @@map("organization_members")
+}
+
+/// Global feature catalog (boolean modules + numeric limits/quotas).
+model Feature {
+  id          String             @id @default(cuid())
+  key         String             @unique
+  name        String
+  description String?
+  type        FeatureType
+  unit        String?
+  resetPeriod FeatureResetPeriod @default(NEVER)
+  category    String             @default("general")
+  isActive    Boolean            @default(true)
+  sortOrder   Int                @default(0)
+  metadata    Json?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  planFeatures  PlanFeature[]
+  usageCounters UsageCounter[]
+
+  @@index([category])
+  @@index([isActive])
+  @@map("features")
+}
+
+/// Commercial product identity (Starter, Professional, …).
+model Plan {
+  id                String   @id @default(cuid())
+  code              String   @unique
+  name              String
+  description       String?  @db.Text
+  isActive          Boolean  @default(true)
+  isPublic          Boolean  @default(true)
+  isLegacy          Boolean  @default(false)
+  sortOrder         Int      @default(0)
+  trialDaysDefault  Int      @default(0)
+  graceDaysDefault  Int      @default(0)
+  metadata          Json?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  deletedAt         DateTime?
+
+  versions PlanVersion[]
+
+  @@index([isActive, isPublic])
+  @@index([isLegacy])
+  @@map("plans")
+}
+
+/// Immutable price + entitlement snapshot. Never mutate ACTIVE versions in place.
+model PlanVersion {
+  id            String            @id @default(cuid())
+  planId        String
+  version       Int
+  status        PlanVersionStatus @default(DRAFT)
+  priceMonthly  Decimal           @default(0) @db.Decimal(12, 2)
+  priceYearly   Decimal           @default(0) @db.Decimal(12, 2)
+  currency      String            @default("INR")
+  trialDays     Int               @default(0)
+  graceDays     Int               @default(0)
+  effectiveFrom DateTime          @default(now())
+  effectiveTo   DateTime?
+  notes         String?
+  metadata      Json?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  plan                   Plan                  @relation(fields: [planId], references: [id], onDelete: Cascade)
+  features               PlanFeature[]
+  subscriptions          Subscription[]
+  historyFrom            SubscriptionHistory[] @relation("HistoryFromPlanVersion")
+  historyTo              SubscriptionHistory[] @relation("HistoryToPlanVersion")
+
+  @@unique([planId, version])
+  @@index([status])
+  @@index([planId, status])
+  @@map("plan_versions")
+}
+
+/// Entitlement row: feature enabled + optional numeric limit (null = unlimited).
+model PlanFeature {
+  id            String  @id @default(cuid())
+  planVersionId String
+  featureId     String
+  enabled       Boolean @default(true)
+  /// Numeric cap for LIMIT/QUOTA features. null = unlimited. BigInt supports storage.bytes.
+  limitValue    BigInt?
+  overageAllowed Boolean @default(false)
+  metadata      Json?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  planVersion PlanVersion @relation(fields: [planVersionId], references: [id], onDelete: Cascade)
+  feature     Feature     @relation(fields: [featureId], references: [id], onDelete: Cascade)
+
+  @@unique([planVersionId, featureId])
+  @@index([featureId])
+  @@map("plan_features")
+}
+
+model Subscription {
+  id                     String             @id @default(cuid())
+  organizationId         String
+  planVersionId          String
+  status                 SubscriptionStatus @default(TRIALING)
+  billingInterval        BillingInterval    @default(MONTHLY)
+  trialStartsAt          DateTime?
+  trialEndsAt            DateTime?
+  currentPeriodStart     DateTime
+  currentPeriodEnd       DateTime?
+  graceEndsAt            DateTime?
+  cancelledAt            DateTime?
+  cancelAtPeriodEnd      Boolean            @default(false)
+  cancelReason           String?
+  expiresAt              DateTime?
+  autoRenew              Boolean            @default(true)
+  externalCustomerId     String?
+  externalSubscriptionId String?
+  metadata               Json?
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
+
+  organization Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  planVersion  PlanVersion           @relation(fields: [planVersionId], references: [id])
+  events       SubscriptionEvent[]
+  history      SubscriptionHistory[]
+  invoices     BillingInvoice[]
+
+  @@index([organizationId])
+  @@index([planVersionId])
+  @@index([status])
+  @@index([organizationId, status])
+  @@index([currentPeriodEnd])
+  @@index([trialEndsAt])
+  @@index([graceEndsAt])
+  @@map("subscriptions")
+}
+
+model SubscriptionEvent {
+  id             String                @id @default(cuid())
+  subscriptionId String
+  type           SubscriptionEventType
+  fromStatus     SubscriptionStatus?
+  toStatus       SubscriptionStatus?
+  actorId        String?
+  reason         String?
+  metadata       Json?
+  createdAt      DateTime              @default(now())
+
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  actor        User?        @relation("SubscriptionEventActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([subscriptionId, createdAt])
+  @@index([type])
+  @@index([actorId])
+  @@map("subscription_events")
+}
+
+model SubscriptionHistory {
+  id               String                 @id @default(cuid())
+  subscriptionId   String
+  fromPlanVersionId String?
+  toPlanVersionId  String
+  changeType       SubscriptionChangeType
+  effectiveAt      DateTime               @default(now())
+  actorId          String?
+  reason           String?
+  metadata         Json?
+  createdAt        DateTime               @default(now())
+
+  subscription    Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  fromPlanVersion PlanVersion? @relation("HistoryFromPlanVersion", fields: [fromPlanVersionId], references: [id], onDelete: SetNull)
+  toPlanVersion   PlanVersion  @relation("HistoryToPlanVersion", fields: [toPlanVersionId], references: [id])
+  actor           User?        @relation("SubscriptionHistoryActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([subscriptionId, effectiveAt])
+  @@index([changeType])
+  @@map("subscription_history")
+}
+
+model UsageCounter {
+  id             String   @id @default(cuid())
+  organizationId String
+  featureId      String
+  periodStart    DateTime
+  periodEnd      DateTime?
+  used           BigInt   @default(0)
+  limitSnapshot  BigInt?
+  metadata       Json?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  feature      Feature      @relation(fields: [featureId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, featureId, periodStart])
+  @@index([organizationId])
+  @@index([featureId])
+  @@index([periodEnd])
+  @@map("usage_counters")
+}
+
+/// SaaS invoice — separate from booking `invoices`.
+model BillingInvoice {
+  id               String               @id @default(cuid())
+  organizationId   String
+  subscriptionId   String?
+  invoiceNumber    String               @unique
+  status           BillingInvoiceStatus @default(DRAFT)
+  currency         String               @default("INR")
+  subtotal         Decimal              @db.Decimal(12, 2)
+  taxAmount        Decimal              @default(0) @db.Decimal(12, 2)
+  discountAmount   Decimal              @default(0) @db.Decimal(12, 2)
+  totalAmount      Decimal              @db.Decimal(12, 2)
+  periodStart      DateTime?
+  periodEnd        DateTime?
+  dueDate          DateTime?
+  paidAt           DateTime?
+  pdfUrl           String?
+  billingName      String?
+  billingEmail     String?
+  billingAddress   String?
+  notes            String?
+  couponCode       String?
+  metadata         Json?
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+  deletedAt        DateTime?
+
+  organization Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  subscription Subscription?        @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  lines        BillingInvoiceLine[]
+  payments     BillingPayment[]
+
+  @@index([organizationId])
+  @@index([subscriptionId])
+  @@index([status])
+  @@index([dueDate])
+  @@map("billing_invoices")
+}
+
+model BillingInvoiceLine {
+  id          String  @id @default(cuid())
+  invoiceId   String
+  description String
+  quantity    Int     @default(1)
+  unitAmount  Decimal @db.Decimal(12, 2)
+  totalAmount Decimal @db.Decimal(12, 2)
+  metadata    Json?
+
+  invoice BillingInvoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
+  @@map("billing_invoice_lines")
+}
+
+/// SaaS payment attempt — separate from booking `payments`.
+model BillingPayment {
+  id                String               @id @default(cuid())
+  organizationId    String
+  invoiceId         String?
+  amount            Decimal              @db.Decimal(12, 2)
+  currency          String               @default("INR")
+  status            BillingPaymentStatus @default(PENDING)
+  method            String?
+  gateway           String?
+  gatewayOrderId    String?
+  gatewayPaymentId  String?
+  gatewaySignature  String?
+  failureReason     String?
+  paidAt            DateTime?
+  metadata          Json?
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  invoice      BillingInvoice? @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+  @@index([invoiceId])
+  @@index([status])
+  @@index([gatewayPaymentId])
+  @@map("billing_payments")
+}
+
+/// SaaS coupons — separate from booking `coupons`.
+model BillingCoupon {
+  id            String            @id @default(cuid())
+  code          String            @unique
+  description   String?
+  discountType  BillingCouponType @default(PERCENTAGE)
+  discountValue Decimal           @db.Decimal(12, 2)
+  maxRedemptions Int?
+  redeemedCount Int               @default(0)
+  validFrom     DateTime
+  validUntil    DateTime?
+  isActive      Boolean           @default(true)
+  metadata      Json?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  deletedAt     DateTime?
+
+  @@index([isActive])
+  @@index([validUntil])
+  @@map("billing_coupons")
+}
+
+model SaasAuditLog {
+  id             String   @id @default(cuid())
+  organizationId String?
+  actorId        String?
+  action         String
+  entity         String
+  entityId       String?
+  oldData        Json?
+  newData        Json?
+  ipAddress      String?
+  userAgent      String?
+  createdAt      DateTime @default(now())
+
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  actor        User?         @relation("SaasAuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+  @@index([actorId])
+  @@index([entity, entityId])
+  @@index([createdAt])
+  @@map("saas_audit_logs")
+}
+
+// ─── Lead Allocation Engine (Phase 8) ───────────────────────────────────────
+
+enum PlatformEnquiryStatus {
+  PENDING
+  ALLOCATED
+  UNALLOCATED
+  MANUALLY_ASSIGNED
+  CANCELLED
+}
+
+/// Unassigned platform demand awaiting allocation to a subscribed venue.
+model PlatformEnquiry {
+  id                      String                @id @default(cuid())
+  enquiryNumber           String                @unique
+  status                  PlatformEnquiryStatus @default(PENDING)
+  firstName               String
+  lastName                String?
+  email                   String?
+  phone                   String
+  city                    String
+  area                    String?
+  eventType               EventType?
+  eventDate               DateTime?             @db.Date
+  guestCount              Int?
+  budget                  Decimal?              @db.Decimal(12, 2)
+  notes                   String?               @db.Text
+  customerId              String?
+  allocatedLeadId         String?               @unique
+  /// Preferred: MasterEnquiry created/linked on allocation
+  allocatedEnquiryId      String?
+  allocatedBusinessId     String?
+  allocatedOrganizationId String?
+  allocationReason        String?
+  metadata                Json?
+  createdAt               DateTime              @default(now())
+  updatedAt               DateTime              @updatedAt
+  deletedAt               DateTime?
+
+  allocatedLead    Lead?                 @relation(fields: [allocatedLeadId], references: [id], onDelete: SetNull)
+  allocatedEnquiry ConciergeLead?        @relation(fields: [allocatedEnquiryId], references: [id], onDelete: SetNull)
+  events           LeadAllocationEvent[]
+
+  @@index([status])
+  @@index([city])
+  @@index([createdAt])
+  @@index([deletedAt])
+  @@index([allocatedEnquiryId])
+  @@map("platform_enquiries")
+}
+
+/// Configurable allocation policy (weights/strategies — not hardcoded in engine).
+model LeadAllocationRule {
+  id                     String   @id @default(cuid())
+  key                    String   @unique
+  name                   String
+  isActive               Boolean  @default(true)
+  /// Ordered strategy keys, e.g. ["CITY","BUDGET_BAND","PLAN_PRIORITY","ROUND_ROBIN"]
+  strategies             Json
+  /// Plan code → priority weight map, e.g. { "enterprise": 100, "professional": 80 }
+  planPriority           Json
+  budgetTolerancePercent Int      @default(25)
+  requireCrmModule       Boolean  @default(true)
+  requireLeadQuota       Boolean  @default(true)
+  excludeLegacyUnlimited Boolean  @default(true)
+  metadata               Json?
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  events LeadAllocationEvent[]
+
+  @@index([isActive])
+  @@map("lead_allocation_rules")
+}
+
+model LeadAllocationEvent {
+  id             String   @id @default(cuid())
+  enquiryId      String
+  ruleId         String?
+  strategy       String
+  outcome        String
+  organizationId String?
+  businessId     String?
+  score          Int?
+  reason         String?
+  details        Json?
+  actorId        String?
+  createdAt      DateTime @default(now())
+
+  enquiry PlatformEnquiry     @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  rule    LeadAllocationRule? @relation(fields: [ruleId], references: [id], onDelete: SetNull)
+
+  @@index([enquiryId])
+  @@index([ruleId])
+  @@index([createdAt])
+  @@index([outcome])
+  @@map("lead_allocation_events")
+}
+
+// ─── Lead Executive (Booking Concierge) ─────────────────────────────────────
+
+model LeadExecutiveTeam {
+  id        String   @id @default(cuid())
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  members LeadExecutiveProfile[]
+
+  @@map("lead_executive_teams")
+}
+
+model LeadExecutiveProfile {
+  id               String     @id @default(cuid())
+  userId           String     @unique
+  department       String?
+  joiningDate      DateTime   @default(now())
+  city             String?
+  state            String?
+  languagesKnown   Json?
+  shiftTiming      String?
+  status           UserStatus @default(ACTIVE)
+  teamId           String?
+  managerId        String?
+  notes            String?    @db.Text
+  isOnline         Boolean    @default(false)
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  user    User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  team    LeadExecutiveTeam?  @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  manager User?               @relation("LeadExecutiveManager", fields: [managerId], references: [id], onDelete: SetNull)
+
+  @@index([city])
+  @@index([status])
+  @@index([teamId])
+  @@index([managerId])
+  @@map("lead_executive_profiles")
+}
+
+/// Unified enquiry lifecycle (MasterEnquiry SSOT). Lead Exec + Venue Owner share this status.
+enum ConciergeLeadStatus {
+  NEW
+  ASSIGNED
+  CONTACTED
+  CUSTOMER_INTERESTED
+  VENUE_SHORTLISTED
+  NEGOTIATION
+  QUOTATION_SENT
+  WAITING_FOR_CUSTOMER
+  WAITING_FOR_VENUE
+  BOOKING_CONFIRMED
+  LOST
+  CANCELLED
+  SPAM
+}
+
+enum EnquiryNoteVisibility {
+  INTERNAL_EXEC
+  SHARED
+  OWNER_VISIBLE
+}
+
+enum EnquiryVenueAssignmentRole {
+  PRIMARY
+  SHORTLISTED
+  ALLOCATED
+}
+
+enum ConciergeLeadSource {
+  REQUEST_CALLBACK
+  CONTACT_VENUE
+  NEED_HELP_BOOKING
+  WHATSAPP
+  PHONE
+  CUSTOM_REQUIREMENT
+  LARGE_EVENT
+  WEDDING
+  CORPORATE
+  OTHER
+}
+
+enum ConciergeAssignmentType {
+  MANUAL
+  BULK
+  ROUND_ROBIN
+  AUTO
+}
+
+enum ConciergeTimelineEventType {
+  LEAD_CREATED
+  ASSIGNED
+  REASSIGNED
+  STATUS_CHANGED
+  CUSTOMER_CALLED
+  WHATSAPP_SENT
+  EMAIL_SENT
+  SMS_SENT
+  VENUE_CONTACTED
+  NEGOTIATION_STARTED
+  FOLLOW_UP_DONE
+  FOLLOW_UP_SCHEDULED
+  CUSTOMER_RESPONDED
+  VENUE_UPDATED_PRICING
+  NOTE_ADDED
+  TASK_CREATED
+  TASK_COMPLETED
+  VENUE_RECOMMENDED
+  REQUIREMENTS_UPDATED
+  BOOKING_CONFIRMED
+  BOOKING_REBOOKED
+  LOST
+  CANCELLED
+  SITE_VISIT_SCHEDULED
+  SITE_VISIT_COMPLETED
+  SITE_VISIT_CANCELLED
+  NEGOTIATION_LOGGED
+  OTHER
+}
+
+enum ConciergeIndoorOutdoor {
+  INDOOR
+  OUTDOOR
+  EITHER
+}
+
+enum ConciergeCommChannel {
+  PHONE
+  WHATSAPP
+  EMAIL
+  SMS
+  MEETING
+}
+
+enum ConciergeCommDirection {
+  INBOUND
+  OUTBOUND
+}
+
+enum ConciergeTaskType {
+  CALL_CUSTOMER
+  CALL_VENUE
+  SEND_QUOTATION
+  ARRANGE_SITE_VISIT
+  CONFIRM_PAYMENT
+  COLLECT_DOCUMENTS
+  OTHER
+}
+
+enum ConciergeFollowUpStatus {
+  PENDING
+  COMPLETED
+  MISSED
+  CANCELLED
+}
+
+enum ConciergeFollowUpReason {
+  CALL_BACK
+  AWAIT_CUSTOMER
+  AWAIT_VENUE
+  SITE_VISIT_FOLLOW_UP
+  NEGOTIATION_FOLLOW_UP
+  SHARE_SHORTLIST
+  PAYMENT_CONFIRM
+  DOCUMENT_COLLECTION
+  OTHER
+}
+
+enum ConciergeSiteVisitStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum ConciergeNegotiationEntryType {
+  OFFER
+  COUNTER
+  CONCESSION
+  PRICE_UPDATE
+  NOTE
+}
+
+enum ConciergeRecommendationStatus {
+  SUGGESTED
+  SHARED
+  ACCEPTED
+  REJECTED
+}
+
+model ConciergeLead {
+  id                    String              @id @default(cuid())
+  leadNumber            String              @unique
+  status                ConciergeLeadStatus @default(NEW)
+  source                ConciergeLeadSource @default(OTHER)
+  customerId            String?
+  currentAssigneeId     String?
+  convertedBookingId    String?             @unique
+  customerName           String
+  phone                 String
+  /// Set true after customer completes WhatsApp OTP on Check Availability.
+  phoneVerified         Boolean             @default(false)
+  email                 String?
+  preferredContactTime  String?
+  eventType             EventType?
+  budget                Decimal?            @db.Decimal(12, 2)
+  budgetMin             Decimal?            @db.Decimal(12, 2)
+  budgetMax             Decimal?            @db.Decimal(12, 2)
+  guestCount            Int?
+  preferredCity         String?
+  preferredLocality     String?
+  preferredDate         DateTime?           @db.Date
+  dateFlexible          Boolean             @default(false)
+  indoorOutdoor         ConciergeIndoorOutdoor?
+  venueTypePreference   String?
+  foodPreference        String?
+  decorationRequired    Boolean?
+  photographyRequired   Boolean?
+  entertainmentRequired Boolean?
+  parkingRequired       Boolean?
+  roomsRequired         Boolean?
+  roomsCount            Int?
+  accommodationRequired Boolean?
+  specialRequirements   String?             @db.Text
+  additionalNotes       String?             @db.Text
+  lostReason            String?
+  quotationAmount       Decimal?            @db.Decimal(12, 2)
+  followUpAt            DateTime?
+  requirementsCapturedAt DateTime?
+  requirementsCompleteness Int?
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
+  deletedAt             DateTime?
+
+  customer          User?                         @relation("ConciergeLeadCustomer", fields: [customerId], references: [id], onDelete: SetNull)
+  currentAssignee   User?                         @relation("ConciergeLeadAssignee", fields: [currentAssigneeId], references: [id], onDelete: SetNull)
+  convertedBooking  Booking?                      @relation("ConciergeConvertedBooking", fields: [convertedBookingId], references: [id], onDelete: SetNull)
+  assignments       ConciergeLeadAssignment[]
+  venueAssignments  EnquiryAssignment[]
+  statusHistory     ConciergeLeadStatusHistory[]
+  timeline          ConciergeLeadTimeline[]
+  notes             ConciergeLeadNote[]
+  followUps         ConciergeLeadFollowUp[]
+  tasks             ConciergeLeadTask[]
+  communications    ConciergeLeadCommunication[]
+  recommendations   ConciergeLeadRecommendation[]
+  siteVisits        ConciergeLeadSiteVisit[]
+  negotiationLogs   ConciergeLeadNegotiationLog[]
+  audits            ConciergeLeadAudit[]
+  crmLeads          Lead[]
+  platformEnquiries PlatformEnquiry[]
+
+  @@index([status, deletedAt])
+  @@index([status, updatedAt])
+  @@index([currentAssigneeId, status])
+  @@index([phone])
+  @@index([phoneVerified])
+  @@index([leadNumber])
+  @@index([preferredCity])
+  @@index([createdAt])
+  @@index([source])
+  @@index([deletedAt])
+  @@map("concierge_leads")
+}
+
+/// Venue/business participation on a MasterEnquiry. Status lives only on ConciergeLead (MasterEnquiry).
+model EnquiryAssignment {
+  id           String                     @id @default(cuid())
+  enquiryId    String
+  businessId   String?
+  venueId      String?
+  role         EnquiryVenueAssignmentRole @default(PRIMARY)
+  assignedAt   DateTime                   @default(now())
+  assignedById String?
+  notes        String?
+  createdAt    DateTime                   @default(now())
+  updatedAt    DateTime                   @updatedAt
+
+  enquiry    ConciergeLead @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  business   Business?     @relation(fields: [businessId], references: [id], onDelete: SetNull)
+  venue      Venue?        @relation(fields: [venueId], references: [id], onDelete: SetNull)
+  assignedBy User?         @relation("EnquiryAssignmentAssigner", fields: [assignedById], references: [id], onDelete: SetNull)
+
+  @@unique([enquiryId, businessId])
+  @@index([enquiryId])
+  @@index([businessId])
+  @@index([venueId])
+  @@index([businessId, role])
+  @@map("enquiry_assignments")
+}
+
+model ConciergeLeadAssignment {
+  id           String                  @id @default(cuid())
+  leadId       String
+  assigneeId   String
+  assignedById String?
+  type         ConciergeAssignmentType @default(MANUAL)
+  isCurrent    Boolean                 @default(true)
+  assignedAt   DateTime                @default(now())
+  unassignedAt DateTime?
+  notes        String?
+
+  lead       ConciergeLead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  assignee   User          @relation("ConciergeAssignmentAssignee", fields: [assigneeId], references: [id])
+  assignedBy User?         @relation("ConciergeAssignmentAssigner", fields: [assignedById], references: [id], onDelete: SetNull)
+
+  @@index([leadId])
+  @@index([assigneeId, isCurrent])
+  @@index([assignedAt])
+  @@map("concierge_lead_assignments")
+}
+
+model ConciergeLeadStatusHistory {
+  id          String               @id @default(cuid())
+  leadId      String
+  fromStatus  ConciergeLeadStatus?
+  toStatus    ConciergeLeadStatus
+  changedById String?
+  reason      String?
+  createdAt   DateTime             @default(now())
+
+  lead      ConciergeLead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  changedBy User?         @relation("ConciergeStatusChanger", fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@index([leadId, createdAt])
+  @@index([toStatus])
+  @@map("concierge_lead_status_history")
+}
+
+model ConciergeLeadTimeline {
+  id        String                    @id @default(cuid())
+  leadId    String
+  actorId   String?
+  eventType ConciergeTimelineEventType
+  title     String
+  body      String?                   @db.Text
+  metadata  Json?
+  createdAt DateTime                  @default(now())
+
+  lead  ConciergeLead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  actor User?         @relation("ConciergeTimelineActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([leadId, createdAt])
+  @@index([eventType])
+  @@index([createdAt])
+  @@map("concierge_lead_timeline")
+}
+
+model ConciergeLeadNote {
+  id         String                @id @default(cuid())
+  leadId     String
+  authorId   String
+  body       String                @db.Text
+  visibility EnquiryNoteVisibility @default(SHARED)
+  createdAt  DateTime              @default(now())
+
+  lead   ConciergeLead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  author User          @relation("ConciergeNoteAuthor", fields: [authorId], references: [id])
+
+  @@index([leadId, createdAt])
+  @@index([authorId])
+  @@index([visibility])
+  @@map("concierge_lead_notes")
+}
+
+model ConciergeLeadFollowUp {
+  id          String                  @id @default(cuid())
+  leadId      String
+  assigneeId  String
+  dueAt       DateTime
+  status      ConciergeFollowUpStatus @default(PENDING)
+  reason      ConciergeFollowUpReason?
+  notes       String?                 @db.Text
+  completedAt DateTime?
+  createdAt   DateTime                @default(now())
+  updatedAt   DateTime                @updatedAt
+
+  lead     ConciergeLead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  assignee User          @relation("ConciergeFollowUpAssignee", fields: [assigneeId], references: [id])
+
+  @@index([leadId])
+  @@index([assigneeId, status, dueAt])
+  @@index([dueAt, status])
+  @@index([reason])
+  @@map("concierge_lead_follow_ups")
+}
+
+model ConciergeLeadTask {
+  id          String           @id @default(cuid())
+  leadId      String
+  assigneeId  String
+  type        ConciergeTaskType @default(OTHER)
+  title       String
+  description String?          @db.Text
+  status      TaskStatus       @default(PENDING)
+  priority    TaskPriority     @default(MEDIUM)
+  dueAt       DateTime?
+  completedAt DateTime?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  deletedAt   DateTime?
+
+  lead     ConciergeLead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  assignee User          @relation("ConciergeTaskAssignee", fields: [assigneeId], references: [id])
+
+  @@index([leadId])
+  @@index([assigneeId, status])
+  @@index([dueAt])
+  @@index([deletedAt])
+  @@map("concierge_lead_tasks")
+}
+
+model ConciergeLeadCommunication {
+  id        String                 @id @default(cuid())
+  leadId    String
+  actorId   String?
+  channel   ConciergeCommChannel
+  direction ConciergeCommDirection @default(OUTBOUND)
+  subject   String?
+  body      String?                @db.Text
+  metadata  Json?
+  createdAt DateTime               @default(now())
+
+  lead  ConciergeLead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  actor User?         @relation("ConciergeCommActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([leadId, createdAt])
+  @@index([channel])
+  @@map("concierge_lead_communications")
+}
+
+model ConciergeLeadRecommendation {
+  id              String                        @id @default(cuid())
+  leadId          String
+  venueId         String?
+  businessId      String?
+  recommendedById String
+  rank            Int                           @default(1)
+  notes           String?                       @db.Text
+  pricingSnapshot Json?
+  status          ConciergeRecommendationStatus @default(SUGGESTED)
+  createdAt       DateTime                      @default(now())
+  updatedAt       DateTime                      @updatedAt
+
+  lead             ConciergeLead                 @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  venue            Venue?                        @relation(fields: [venueId], references: [id], onDelete: SetNull)
+  business         Business?                     @relation(fields: [businessId], references: [id], onDelete: SetNull)
+  recommendedBy    User                          @relation("ConciergeRecommendationAuthor", fields: [recommendedById], references: [id])
+  siteVisits       ConciergeLeadSiteVisit[]
+  negotiationLogs  ConciergeLeadNegotiationLog[]
+
+  @@index([leadId])
+  @@index([venueId])
+  @@index([businessId])
+  @@index([recommendedById])
+  @@index([status])
+  @@map("concierge_lead_recommendations")
+}
+
+model ConciergeLeadSiteVisit {
+  id               String                  @id @default(cuid())
+  leadId           String
+  businessId       String?
+  venueId          String?
+  recommendationId String?
+  createdById      String
+  scheduledAt      DateTime
+  completedAt      DateTime?
+  status           ConciergeSiteVisitStatus @default(SCHEDULED)
+  locationNotes    String?
+  attendeeNotes    String?                 @db.Text
+  outcomeNotes     String?                 @db.Text
+  createdAt        DateTime                @default(now())
+  updatedAt        DateTime                @updatedAt
+
+  lead           ConciergeLead               @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  business       Business?                   @relation(fields: [businessId], references: [id], onDelete: SetNull)
+  venue          Venue?                      @relation(fields: [venueId], references: [id], onDelete: SetNull)
+  recommendation ConciergeLeadRecommendation? @relation(fields: [recommendationId], references: [id], onDelete: SetNull)
+  createdBy      User                        @relation("ConciergeSiteVisitCreator", fields: [createdById], references: [id])
+
+  @@index([leadId, scheduledAt])
+  @@index([businessId])
+  @@index([venueId])
+  @@index([recommendationId])
+  @@index([createdById])
+  @@index([status])
+  @@map("concierge_lead_site_visits")
+}
+
+model ConciergeLeadNegotiationLog {
+  id               String                       @id @default(cuid())
+  leadId           String
+  businessId       String?
+  venueId          String?
+  recommendationId String?
+  actorId          String
+  entryType        ConciergeNegotiationEntryType @default(NOTE)
+  amount           Decimal?                     @db.Decimal(12, 2)
+  currency         String?                      @default("INR")
+  summary          String
+  details          String?                      @db.Text
+  metadata         Json?
+  createdAt        DateTime                     @default(now())
+
+  lead           ConciergeLead               @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  business       Business?                   @relation(fields: [businessId], references: [id], onDelete: SetNull)
+  venue          Venue?                      @relation(fields: [venueId], references: [id], onDelete: SetNull)
+  recommendation ConciergeLeadRecommendation? @relation(fields: [recommendationId], references: [id], onDelete: SetNull)
+  actor          User                        @relation("ConciergeNegotiationActor", fields: [actorId], references: [id])
+
+  @@index([leadId, createdAt])
+  @@index([businessId])
+  @@index([recommendationId])
+  @@index([actorId])
+  @@index([entryType])
+  @@map("concierge_lead_negotiation_logs")
+}
+
+model ConciergeLeadAudit {
+  id        String   @id @default(cuid())
+  leadId    String
+  actorId   String?
+  action    String
+  oldData   Json?
+  newData   Json?
+  createdAt DateTime @default(now())
+
+  lead  ConciergeLead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  actor User?         @relation("ConciergeAuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([leadId, createdAt])
+  @@index([action])
+  @@index([createdAt])
+  @@map("concierge_lead_audits")
+}
+
+/// Canonical Cloudinary (or local-dev) media metadata. Domain tables may denormalize url/publicId.
+model MediaAsset {
+  id           String    @id @default(cuid())
+  entityType   String
+  entityId     String
+  category     String
+  folder       String
+  secureUrl    String
+  publicId     String    @unique
+  assetId      String?
+  width        Int?
+  height       Int?
+  format       String?
+  bytes        Int
+  resourceType String
+  mimeType     String?
+  originalName String?
+  storage      String    @default("cloudinary")
+  uploadedById String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  businessImage BusinessImage?
+
+  @@index([entityType, entityId])
+  @@index([entityType, entityId, category])
+  @@index([publicId])
+  @@index([deletedAt])
+  @@map("media_assets")
+}

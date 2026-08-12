@@ -1,0 +1,37 @@
+{
+  "name": "@venue-manager/database",
+  "version": "1.0.0",
+  "private": true,
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:push": "prisma db push",
+    "db:seed": "tsx prisma/seed.ts",
+    "db:seed-minimal": "tsx prisma/seed-minimal.ts",
+    "db:seed-saas": "tsx prisma/seed-saas.ts",
+    "db:seed-multi-venue": "tsx prisma/seed-owner-second-venue.ts",
+    "db:fix-images": "tsx prisma/fix-images.ts",
+    "db:reset": "bash scripts/db-reset.sh",
+    "db:studio": "prisma studio",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.1.0"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  },
+  "devDependencies": {
+    "@venue-manager/config": "workspace:*",
+    "@venue-manager/types": "workspace:*",
+    "@venue-manager/utils": "workspace:*",
+    "@faker-js/faker": "^9.3.0",
+    "bcryptjs": "^2.4.3",
+    "prisma": "^6.1.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

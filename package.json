@@ -1,0 +1,40 @@
+{
+  "name": "evanto",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Evant Booking System",
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev --filter=@venue-manager/api --filter=@venue-manager/customer-app --filter=@venue-manager/venue-manager --filter=@venue-manager/super-admin",
+    "dev:api": "turbo run dev --filter=@venue-manager/api",
+    "dev:customer": "turbo run dev --filter=@venue-manager/customer-app",
+    "dev:venue": "turbo run dev --filter=@venue-manager/venue-manager",
+    "dev:admin": "turbo run dev --filter=@venue-manager/super-admin",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "db:generate": "turbo run db:generate --filter=@venue-manager/database",
+    "db:migrate": "turbo run db:migrate --filter=@venue-manager/database",
+    "db:push": "turbo run db:push --filter=@venue-manager/database",
+    "db:seed": "turbo run db:seed --filter=@venue-manager/database",
+    "db:seed-minimal": "turbo run db:seed-minimal --filter=@venue-manager/database",
+    "db:seed-saas": "turbo run db:seed-saas --filter=@venue-manager/database",
+    "db:seed-multi-venue": "turbo run db:seed-multi-venue --filter=@venue-manager/database",
+    "db:fix-images": "turbo run db:fix-images --filter=@venue-manager/database",
+    "db:reset": "turbo run db:reset --filter=@venue-manager/database",
+    "db:studio": "turbo run db:studio --filter=@venue-manager/database",
+    "clean": "turbo run clean && rm -rf node_modules",
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md}\""
+  },
+  "devDependencies": {
+    "@venue-manager/config": "workspace:*",
+    "prettier": "^3.4.2",
+    "turbo": "^2.3.3",
+    "typescript": "^5.7.2"
+  },
+  "packageManager": "pnpm@9.14.2",
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  }
+}

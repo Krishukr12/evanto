@@ -1,0 +1,12 @@
+-- AlterEnum
+ALTER TYPE "ConciergeTimelineEventType" ADD VALUE IF NOT EXISTS 'BOOKING_REBOOKED';
+
+-- AlterTable
+ALTER TABLE "businesses" ADD COLUMN IF NOT EXISTS "indoorOutdoor" "ConciergeIndoorOutdoor",
+ADD COLUMN IF NOT EXISTS "foodOptions" JSONB,
+ADD COLUMN IF NOT EXISTS "parkingAvailable" BOOLEAN NOT NULL DEFAULT false,
+ADD COLUMN IF NOT EXISTS "parkingCapacity" INTEGER,
+ADD COLUMN IF NOT EXISTS "roomsAvailable" BOOLEAN NOT NULL DEFAULT false,
+ADD COLUMN IF NOT EXISTS "roomsCount" INTEGER,
+ADD COLUMN IF NOT EXISTS "avFeatures" JSONB,
+ADD COLUMN IF NOT EXISTS "styleTags" JSONB;
