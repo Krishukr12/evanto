@@ -1,49 +1,41 @@
 # Deploy Venue Manager on Vercel
 
-API baked into production builds:
+## Vercel project settings (required)
 
-```env
+Create a **separate** project (e.g. `evanto-venue`). Do **not** reuse the super-admin project.
+
+| Setting | Value |
+|--------|--------|
+| **Root Directory** | `apps/venue-manager` |
+| **Framework Preset** | Vite |
+| **Install Command** | leave empty (uses `vercel.json`) |
+| **Build Command** | leave empty (uses `vercel.json`) |
+| **Output Directory** | leave empty (uses `vercel.json` → `dist`) |
+
+Clear any dashboard overrides for install/build/output. Overrides that use `--filter` from the app folder cause:
+
+`No projects matched the filters` → no `dist` → deploy fails.
+
+Env (Production + Preview):
+
+```text
 VITE_API_URL=https://api.evanto.co.in/api/v1
 ```
 
-(from `apps/venue-manager/.env.production` locally; set the same in Vercel Env)
+(no quotes)
 
-## Important (why super-admin “worked” and this looked broken)
+## Why super-admin worked differently
 
-Root [`vercel.json`](../vercel.json) always builds **super-admin** (`@venue-manager/super-admin` → `apps/super-admin/dist`).
+Super-admin uses **repo root** + root [`vercel.json`](../vercel.json) (`outputDirectory: apps/super-admin/dist`).
 
-If you create a second Vercel project from the same repo but leave **Root Directory** empty, Vercel will build super-admin again (you’ll see chunks like `ConciergeAnalyticsPage` / `LeadPortalAnalyticsPage`). That is not venue-manager.
+Venue-manager uses **Root Directory** `apps/venue-manager` + [`apps/venue-manager/vercel.json`](../apps/venue-manager/vercel.json):
 
-Chunk size lines (`kB │ gzip`) and `Some chunks are larger than 500 kB` are **warnings**, not failures — Vite still finishes with `✓ built`.
-
-## Create a separate Vercel project
-
-1. Import the same GitHub repo again (new project), e.g. name **`evanto-venue`**.
-2. Set **Root Directory** to: `apps/venue-manager`  
-   (so [`apps/venue-manager/vercel.json`](../apps/venue-manager/vercel.json) is used)
-3. Framework: Vite (auto)
-4. Add env (Production + Preview):
-
-   - `VITE_API_URL` = `https://api.evanto.co.in/api/v1` (no quotes)
-
-5. Deploy.
-
-App `vercel.json` already runs monorepo install + filtered build:
-
-- install: `cd ../.. && pnpm install`
-- build: `cd ../.. && pnpm --filter @venue-manager/venue-manager build`
+- install from monorepo root: `cd ../.. && pnpm install`
+- build in the app folder: `pnpm run build` (writes `dist` here)
 - output: `dist`
+
+Chunk size lines / “larger than 500 kB” are warnings only.
 
 ## After deploy
 
-1. Copy the Vercel URL (e.g. `https://evanto-venue.vercel.app`)
-2. Append it to API `CORS_ORIGINS` on EC2 (no quotes), then restart the API container:
-
-```env
-CORS_ORIGINS=https://evanto-app.vercel.app,https://evanto-venue.vercel.app,http://localhost:3001,http://localhost:3002
-```
-
-## Local note
-
-- `.env` → localhost (dev)
-- `.env.production` → production API (used by `vite build`; gitignored — also set on Vercel)
+Add the Vercel URL to API `CORS_ORIGINS` on EC2 and restart the API container.
