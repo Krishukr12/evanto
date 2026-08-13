@@ -5,10 +5,7 @@ node_modules
 .turbo
 **/.turbo
 **/dist
-apps/customer-app
-apps/venue-manager
 apps/api
-apps/customer-web
 storage
 uploads
 docker-data
