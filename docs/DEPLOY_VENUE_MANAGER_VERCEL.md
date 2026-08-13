@@ -1,30 +1,32 @@
 # Deploy Venue Manager on Vercel
 
-Frontend only. Does **not** build API, Prisma, or `@venue-manager/database`.
+## Critical Vercel settings
 
-## Vercel project settings (required)
+Your log showed `turbo` building `@venue-manager/database` + `@venue-manager/super-admin`. That means the project is building from the **monorepo root** with turbo — not the Vite app alone.
 
-Separate project (e.g. `evanto-venue`). Do not reuse super-admin.
+In the **venue-manager** Vercel project → Settings:
 
-| Setting | Value |
-|--------|--------|
-| **Root Directory** | `apps/venue-manager` |
+| Setting | Must be |
+|--------|---------|
+| **Root Directory** | `apps/venue-manager` (Edit → set this → Save) |
+| **Build Command** | **Override OFF** / empty (do not use `pnpm build` or `turbo`) |
+| **Install Command** | **Override OFF** / empty |
+| **Output Directory** | **Override OFF** / empty |
 | **Framework** | Vite |
-| **Install / Build / Output** | leave empty — use [`vercel.json`](../apps/venue-manager/vercel.json) |
 
-Clear any dashboard override like `pnpm build` or `turbo run build` — those build the whole monorepo (including database) and will fail.
+Env: `VITE_API_URL=https://api.evanto.co.in/api/v1`
 
-Env:
+Then Redeploy.
 
-```text
-VITE_API_URL=https://api.evanto.co.in/api/v1
-```
+## What should run
 
-## What the build does
+Only:
 
-1. `pnpm install --filter @venue-manager/venue-manager...` — this app + its frontend deps only  
-2. `vite build` → `dist/`
+1. `pnpm install` (from monorepo root via `vercel.json`)
+2. `pnpm exec vite build` → `dist/`
+
+Not API. Not Prisma. Not database `tsc`.
 
 ## After deploy
 
-Add the Vercel URL to API `CORS_ORIGINS` and restart the API container.
+Add the URL to API `CORS_ORIGINS` and restart the API.
