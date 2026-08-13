@@ -25,6 +25,10 @@ export class AppError extends Error {
     return new AppError(message, 400, 'BAD_REQUEST', details);
   }
 
+  static fileTooLarge(message: string) {
+    return new AppError(message, 400, 'FILE_TOO_LARGE');
+  }
+
   static unauthorized(message = 'Unauthorized') {
     return new AppError(message, 401, 'UNAUTHORIZED');
   }

@@ -192,6 +192,34 @@ If `database`/`redis` is false: check SG rules to RDS/Redis and `.env` URLs.
 
 ---
 
+## 13b. Update CORS for Vercel frontends
+
+On EC2, edit `/opt/evanto/backend/.env` (no quotes around values):
+
+```env
+CORS_ORIGINS=https://evanto-super-admin-clu6.vercel.app,https://evanto-venue-people.vercel.app,https://evanto-customer-app.vercel.app,http://localhost:3000,http://localhost:3001,http://localhost:3002
+CUSTOMER_APP_URL=https://evanto-customer-app.vercel.app
+VENUE_MANAGER_URL=https://evanto-venue-people.vercel.app
+SUPER_ADMIN_URL=https://evanto-super-admin-clu6.vercel.app
+```
+
+Restart the API container so it reloads env:
+
+```bash
+sudo docker stop evanto-api
+sudo docker rm evanto-api
+sudo docker run -d \
+  --name evanto-api \
+  --restart unless-stopped \
+  --env-file /opt/evanto/backend/.env \
+  -p 4000:4000 \
+  -v /opt/evanto/whatsapp:/app/storage/whatsapp \
+  439869877411.dkr.ecr.ap-south-2.amazonaws.com/evanto-docker:latest
+sudo docker logs --tail 50 evanto-api
+```
+
+---
+
 ## 14. Verify via Nginx / public URL (after reverse proxy)
 
 ```bash
@@ -209,6 +237,11 @@ sudo nginx -t
 Example upstream (API on host port 4000):
 
 ```nginx
+# Default is 1m — too small for POST /api/v1/uploads (app limit 50MB).
+# Set in the server { } block (or http { }) so it applies to all locations.
+# Keep this slightly above 50m so a 50 MB file + multipart headers still reach the API.
+client_max_body_size 55m;
+
 location / {
   proxy_pass http://127.0.0.1:4000;
   proxy_http_version 1.1;
@@ -219,10 +252,25 @@ location / {
   proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
   proxy_set_header X-Forwarded-Proto $scheme;
   proxy_read_timeout 86400;
+  proxy_request_buffering off;
 }
 ```
 
 (`Upgrade` / long timeout help Socket.io.)
+
+If image uploads return **413 Request Entity Too Large**, Nginx is rejecting the body
+before Express/multer sees it. On EC2:
+
+```bash
+# find the site config
+sudo grep -n client_max_body_size /etc/nginx/nginx.conf /etc/nginx/sites-enabled/*
+
+# add client_max_body_size 55m; inside the server { } for api.evanto.co.in
+sudo nano /etc/nginx/sites-enabled/api.evanto.co.in   # or whatever the file is named
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+Do **not** restart the Docker API container for this — it never received the request.
 
 ---
 

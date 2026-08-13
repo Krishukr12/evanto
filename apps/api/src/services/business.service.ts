@@ -17,6 +17,7 @@ import { notificationService } from './notification.service';
 import { emailService } from './email.service';
 import type { CreateBusinessInput, CreateSalesDraftInput, UpdateSalesDraftInput } from '@venue-manager/validation';
 import { createBusinessSchema } from '@venue-manager/validation';
+import { syncVenueImagesFromBusiness } from '../lib/venue-gallery';
 
 const SALT_ROUNDS = 12;
 
@@ -40,6 +41,26 @@ const DRAFT_PLACEHOLDERS = {
 
 function generatePassword(): string {
   return crypto.randomBytes(6).toString('base64url') + 'A1';
+}
+
+const liveImagesInclude = {
+  where: { deletedAt: null },
+  orderBy: [{ sortOrder: 'asc' as const }, { createdAt: 'asc' as const }],
+};
+
+function sameImageList(
+  existing: Array<{ url: string; caption: string | null; isPrimary: boolean }>,
+  incoming: Array<{ url: string; caption?: string; isPrimary?: boolean }>,
+) {
+  if (existing.length !== incoming.length) return false;
+  return existing.every((img, i) => {
+    const next = incoming[i]!;
+    return (
+      img.url === next.url &&
+      (img.caption ?? '') === (next.caption ?? '') &&
+      img.isPrimary === (next.isPrimary ?? i === 0)
+    );
+  });
 }
 
 async function uniqueSlug(base: string): Promise<string> {
@@ -522,7 +543,7 @@ export class BusinessService {
             rejectionReason: null,
             changeRequestNotes: null,
           },
-          include: { images: true, packages: true },
+          include: { images: liveImagesInclude, packages: true },
         });
 
         if (
@@ -535,14 +556,15 @@ export class BusinessService {
             where: { businessId: approved.id },
             select: { id: true },
           });
-          if (!existingVenue) {
+          let venueId = existingVenue?.id;
+          if (!venueId) {
             let venueSlug = approved.slug;
             let slugAttempt = 0;
             while (await tx.venue.findFirst({ where: { slug: venueSlug } })) {
               slugAttempt += 1;
               venueSlug = `${approved.slug}-${slugAttempt}`;
             }
-            await tx.venue.create({
+            const createdVenue = await tx.venue.create({
               data: {
                 name: approved.businessName,
                 slug: venueSlug,
@@ -568,7 +590,9 @@ export class BusinessService {
                 approvedBy: adminId,
               },
             });
+            venueId = createdVenue.id;
           }
+          await syncVenueImagesFromBusiness(tx, venueId, approved.id);
         }
 
         await tx.businessVerificationHistory.create({
@@ -653,8 +677,9 @@ export class BusinessService {
         userAgent: meta?.ua,
       });
 
+      const full = await this.getById(business.id);
       return {
-        ...result.approved,
+        ...full,
         access: {
           loginUrl: config.urls.venueManager,
           email: result.ownerEmail,
@@ -778,7 +803,7 @@ export class BusinessService {
         status: status || { in: [BusinessStatus.PENDING_VERIFICATION, BusinessStatus.CHANGES_REQUESTED] },
       },
       include: {
-        images: { take: 1, where: { isPrimary: true } },
+        images: { take: 1, where: { isPrimary: true, deletedAt: null } },
         onboardedBy: { select: { firstName: true, lastName: true, email: true } },
         verifications: { orderBy: { createdAt: 'desc' }, take: 3 },
       },
@@ -790,10 +815,7 @@ export class BusinessService {
     const business = await prisma.business.findFirst({
       where: { id, deletedAt: null },
       include: {
-        images: {
-          where: { deletedAt: null },
-          orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
-        },
+        images: liveImagesInclude,
         documents: true,
         packages: true,
         availability: true,
@@ -809,7 +831,7 @@ export class BusinessService {
   async listByOwner(ownerId: string) {
     return prisma.business.findMany({
       where: { ownerId, deletedAt: null },
-      include: { images: { where: { isPrimary: true }, take: 1 } },
+      include: { images: { where: { isPrimary: true, deletedAt: null }, take: 1 } },
       orderBy: { createdAt: 'desc' },
     });
   }
@@ -1024,6 +1046,7 @@ export class BusinessService {
   ) {
     const business = await prisma.business.findFirst({
       where: { id: businessId, onboardedById: salesId, deletedAt: null },
+      include: { images: liveImagesInclude },
     });
     if (!business) throw AppError.notFound('Business not found');
     if (
@@ -1040,7 +1063,7 @@ export class BusinessService {
     }
 
     const updated = await prisma.$transaction(async (tx) => {
-      if (data.images) {
+      if (data.images && !sameImageList(business.images, data.images)) {
         await tx.businessImage.updateMany({
           where: { businessId, deletedAt: null },
           data: { deletedAt: new Date() },
@@ -1178,7 +1201,7 @@ export class BusinessService {
     const fromStatus = business.status;
 
     const submitted = await prisma.$transaction(async (tx) => {
-      if (payload?.images) {
+      if (payload?.images && !sameImageList(business.images, payload.images)) {
         await tx.businessImage.updateMany({
           where: { businessId, deletedAt: null },
           data: { deletedAt: new Date() },

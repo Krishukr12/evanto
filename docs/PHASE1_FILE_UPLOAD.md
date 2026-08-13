@@ -21,7 +21,7 @@ See `MEDIA_MANAGEMENT.md`. Fields include `secureUrl`, `publicId`, `assetId`, `w
 
 | Type | MIME | Max size |
 |------|------|----------|
-| Images | JPEG, PNG, WebP, AVIF | 10MB (env `UPLOAD_MAX_IMAGE_BYTES`) |
+| Images | JPEG, PNG, WebP, AVIF | 50MB (env `UPLOAD_MAX_IMAGE_BYTES`) |
 
 ## Storage mode
 

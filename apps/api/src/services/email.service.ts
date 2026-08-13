@@ -49,6 +49,18 @@ export class EmailService {
     }
   }
 
+  /** Account is already created — SMTP failure must not 500 the API. */
+  private async sendAfterProvision(to: string, subject: string, html: string) {
+    try {
+      return await this.send(to, subject, html);
+    } catch (err) {
+      logger.error(
+        `Credentials email failed (${to}): ${err instanceof Error ? err.message : 'Send failed'}`,
+      );
+      return { sent: false, stub: false };
+    }
+  }
+
   async sendOwnerCredentials(email: string, password: string, businessName: string) {
     const html = `
       <h2>Welcome to Evanto</h2>
@@ -57,7 +69,7 @@ export class EmailService {
       <p><strong>Email:</strong> ${email}<br/><strong>Temporary password:</strong> ${password}</p>
       <p><strong>Important:</strong> You must change this password when you sign in for the first time. Do not share this email.</p>
     `;
-    return this.send(email, 'Your Owner Portal Access — Evanto', html);
+    return this.sendAfterProvision(email, 'Your Owner Portal Access — Evanto', html);
   }
 
   async sendSalesCredentials(email: string, password: string, firstName: string) {
@@ -68,7 +80,7 @@ export class EmailService {
       <p><strong>Email:</strong> ${email}<br/><strong>Temporary password:</strong> ${password}</p>
       <p><strong>Important:</strong> You must change this password when you sign in for the first time. Do not share this email.</p>
     `;
-    return this.send(email, 'Your Sales Portal Access — Evanto', html);
+    return this.sendAfterProvision(email, 'Your Sales Portal Access — Evanto', html);
   }
 
   async sendLeadExecutiveCredentials(email: string, password: string, firstName: string) {
@@ -79,7 +91,7 @@ export class EmailService {
       <p><strong>Email:</strong> ${email}<br/><strong>Temporary password:</strong> ${password}</p>
       <p><strong>Important:</strong> You must change this password when you sign in for the first time. Do not share this email.</p>
     `;
-    return this.send(email, 'Your Lead Executive Access — Evanto', html);
+    return this.sendAfterProvision(email, 'Your Lead Executive Access — Evanto', html);
   }
 
   /** Approval notice for an owner who already has an account (no new password). */
@@ -92,7 +104,7 @@ export class EmailService {
       <p><strong>Email:</strong> ${email}</p>
       <p>If you forgot your password, contact support to reset access.</p>
     `;
-    return this.send(email, 'Business approved — Owner Portal access — Evanto', html);
+    return this.sendAfterProvision(email, 'Business approved — Owner Portal access — Evanto', html);
   }
 
   async sendBookingUpdate(email: string, subject: string, message: string) {

@@ -57,7 +57,7 @@ Persisted on `media_assets` (and denormalized onto `business_images` when attach
 | Rule | Value |
 |------|--------|
 | MIME | `image/jpeg`, `image/png`, `image/webp`, `image/avif` |
-| Max size | 10 MB (`UPLOAD_MAX_IMAGE_BYTES`) |
+| Max size | 50 MB (`UPLOAD_MAX_IMAGE_BYTES`) |
 
 ## Optimization
 

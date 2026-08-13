@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { getVenueImageUrl, getPicsumImageUrl } from '@venue-manager/utils';
+import { useEffect, useState } from 'react';
 import { cn } from '@venue-manager/ui';
 
 interface SafeImageProps {
@@ -16,20 +15,26 @@ interface SafeImageProps {
 export function SafeImage({
   src,
   alt,
-  fallbackIndex = 0,
   className,
   fill = true,
   width,
   height,
 }: SafeImageProps) {
-  const fallback = getVenueImageUrl(fallbackIndex);
-  const picsumFallback = getPicsumImageUrl(`${alt}-${fallbackIndex}`, width || 1200, height || 800);
-  const [currentSrc, setCurrentSrc] = useState(src || fallback);
-  const [fallbackStage, setFallbackStage] = useState(0);
+  const [failed, setFailed] = useState(false);
 
-  if (fallbackStage >= 2 || !currentSrc) {
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
+  if (!src || failed) {
     return (
-      <div className={cn('flex items-center justify-center bg-surface', fill && 'absolute inset-0', className)}>
+      <div
+        className={cn(
+          'flex items-center justify-center bg-surface',
+          fill && 'absolute inset-0',
+          className,
+        )}
+      >
         <span className="text-4xl font-bold text-primary/30">{alt.charAt(0)}</span>
       </div>
     );
@@ -37,22 +42,12 @@ export function SafeImage({
 
   return (
     <img
-      src={currentSrc}
+      src={src}
       alt={alt}
       width={!fill ? width : undefined}
       height={!fill ? height : undefined}
       className={cn(fill && 'absolute inset-0 h-full w-full object-cover', className)}
-      onError={() => {
-        if (fallbackStage === 0 && currentSrc !== fallback) {
-          setCurrentSrc(fallback);
-          setFallbackStage(1);
-        } else if (fallbackStage === 1 && currentSrc !== picsumFallback) {
-          setCurrentSrc(picsumFallback);
-          setFallbackStage(2);
-        } else {
-          setFallbackStage(2);
-        }
-      }}
+      onError={() => setFailed(true)}
     />
   );
 }

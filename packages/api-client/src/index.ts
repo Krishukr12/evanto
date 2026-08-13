@@ -20,6 +20,59 @@ export class ApiError extends Error {
   }
 }
 
+/** Matches API default `UPLOAD_MAX_IMAGE_BYTES` (50 MB). */
+export const MAX_IMAGE_UPLOAD_BYTES = 50 * 1024 * 1024;
+export const MAX_IMAGE_UPLOAD_MB = 50;
+
+export function imageTooLargeMessage(opts?: { fileName?: string; sizeBytes?: number }) {
+  const maxMb = MAX_IMAGE_UPLOAD_MB;
+  const name = opts?.fileName?.trim();
+  const sizeMb =
+    opts?.sizeBytes != null && opts.sizeBytes > 0
+      ? (opts.sizeBytes / (1024 * 1024)).toFixed(1)
+      : null;
+  if (name && sizeMb) {
+    return `"${name}" is ${sizeMb} MB. Images must be ${maxMb} MB or smaller.`;
+  }
+  if (name) {
+    return `"${name}" is larger than ${maxMb} MB. Please choose an image of ${maxMb} MB or less.`;
+  }
+  return `This image is larger than ${maxMb} MB. Please choose a file of ${maxMb} MB or less.`;
+}
+
+function assertImageUploadSize(file: File | Blob) {
+  if (typeof file.size !== 'number' || file.size <= MAX_IMAGE_UPLOAD_BYTES) return;
+  const fileName = 'name' in file && typeof file.name === 'string' ? file.name : undefined;
+  throw new ApiError(imageTooLargeMessage({ fileName, sizeBytes: file.size }), 400, 'FILE_TOO_LARGE');
+}
+
+function throwIfUploadResponseFailed(
+  response: Response,
+  data: Record<string, unknown>,
+  fallback: string,
+) {
+  if (response.status === 413 || data.code === 'FILE_TOO_LARGE') {
+    throw new ApiError(
+      (typeof data.error === 'string' && data.error) || imageTooLargeMessage(),
+      response.status,
+      'FILE_TOO_LARGE',
+    );
+  }
+  if (!response.ok) {
+    throw new ApiError(
+      (typeof data.error === 'string' && data.error) ||
+        (typeof data.message === 'string' && data.message) ||
+        fallback,
+      response.status,
+      typeof data.code === 'string' ? data.code : undefined,
+      data.meta && typeof data.meta === 'object' ? (data.meta as Record<string, unknown>) : undefined,
+      data.details && typeof data.details === 'object'
+        ? (data.details as Record<string, string[]>)
+        : undefined,
+    );
+  }
+}
+
 /** Dispatched on `window` when the client clears auth (failed refresh / force logout). */
 export const AUTH_CLEARED_EVENT = 'vm:auth-cleared';
 
@@ -397,6 +450,7 @@ export class ApiClient {
       fieldName?: string;
     },
   ) {
+    assertImageUploadSize(file);
     const fieldName = opts.fieldName ?? 'file';
     const form = new FormData();
     form.append(fieldName, file);
@@ -426,22 +480,10 @@ export class ApiClient {
       }
     }
 
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      throw new ApiError(
-        data.error || data.message || 'Upload failed',
-        response.status,
-        data.code,
-        data.meta && typeof data.meta === 'object'
-          ? (data.meta as Record<string, unknown>)
-          : undefined,
-        data.details && typeof data.details === 'object'
-          ? (data.details as Record<string, string[]>)
-          : undefined,
-      );
-    }
+    const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+    throwIfUploadResponseFailed(response, data, 'Upload failed');
     if (data.data === undefined) {
-      throw new ApiError(data.error || 'Empty upload response');
+      throw new ApiError((typeof data.error === 'string' && data.error) || 'Empty upload response');
     }
     return data.data as {
       id: string;
@@ -475,6 +517,7 @@ export class ApiClient {
       fieldName?: string;
     },
   ) {
+    assertImageUploadSize(file);
     const fieldName = opts.fieldName ?? 'file';
     const form = new FormData();
     form.append(fieldName, file);
@@ -503,10 +546,8 @@ export class ApiClient {
       if (refreshed) return this.replaceMedia(file, opts);
     }
 
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      throw new ApiError(data.error || data.message || 'Replace failed', response.status, data.code);
-    }
+    const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+    throwIfUploadResponseFailed(response, data, 'Replace failed');
     return data.data;
   }
 

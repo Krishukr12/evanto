@@ -17,6 +17,7 @@ import { AppWorkspaceShell } from '@/components/workspace-shell';
 import { venueManagerNavGroups } from '@/lib/nav';
 import { useAuth } from '@/lib/auth';
 import { formatSaasApiError } from '@/lib/saas-errors';
+import { MAX_IMAGE_UPLOAD_MB } from '@/lib/api';
 import { useVenue } from '@/lib/venue-context';
 import {
   addBusinessImage,
@@ -93,6 +94,7 @@ export function BusinessDetailPage() {
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [dropIndex, setDropIndex] = useState<number | null>(null);
   const [fileDropActive, setFileDropActive] = useState(false);
+  const [galleryError, setGalleryError] = useState<string | null>(null);
 
   const load = async () => {
     if (!id) return;
@@ -170,7 +172,7 @@ export function BusinessDetailPage() {
     const list = Array.from(files).filter((f) => f.type.startsWith('image/')).slice(0, 8);
     if (!list.length) return;
     setSaving(true);
-    setError(null);
+    setGalleryError(null);
     try {
       let hasImages = Boolean((business?.images || []).length);
       for (const file of list) {
@@ -179,7 +181,7 @@ export function BusinessDetailPage() {
       }
       await load();
     } catch (err) {
-      setError(formatSaasApiError(err, 'Upload failed'));
+      setGalleryError(formatSaasApiError(err, 'Upload failed'));
     } finally {
       setSaving(false);
     }
@@ -508,7 +510,7 @@ export function BusinessDetailPage() {
                     <div>
                       <h2 className="text-sm font-semibold text-[hsl(var(--ws-ink))]">Gallery</h2>
                       <p className="mt-0.5 text-xs text-[hsl(var(--ws-ink-muted))]">
-                        Drag photos to reorder · drop files to upload · set a thumbnail for the customer app.
+                        JPEG, PNG, WebP, or AVIF · max {MAX_IMAGE_UPLOAD_MB} MB each
                       </p>
                     </div>
                     <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[hsl(var(--ws-surface-muted))] bg-white px-3 py-2 text-xs font-semibold text-[hsl(var(--ws-ink))] hover:bg-[hsl(var(--ws-canvas))]">
@@ -527,6 +529,14 @@ export function BusinessDetailPage() {
                       />
                     </label>
                   </div>
+                  {galleryError ? (
+                    <div
+                      role="alert"
+                      className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+                    >
+                      {galleryError}
+                    </div>
+                  ) : null}
                   {fileDropActive ? (
                     <div className="rounded-xl border border-dashed border-[hsl(var(--ws-primary))] bg-[rgb(232_243_244)] px-4 py-8 text-center text-sm font-medium text-[hsl(var(--ws-primary))]">
                       Drop images to upload

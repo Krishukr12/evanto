@@ -13,6 +13,7 @@ import { AppWorkspaceShell } from '@/components/workspace-shell';
 import { StaffSummaryCards } from '@/components/staff-summary-cards';
 import { navForRole, workspaceTitleForRole } from '@/lib/nav';
 import { useAuth } from '@/lib/auth';
+import { fetchAdminCities } from '@/lib/admin';
 import {
   createSalesExecutive,
   fetchSalesExecutives,
@@ -21,7 +22,7 @@ import {
   type SalesExecutiveAccess,
 } from '@/lib/sales-staff';
 
-const CITIES = [
+const FALLBACK_CITIES = [
   'Bangalore',
   'Hyderabad',
   'Mumbai',
@@ -51,12 +52,13 @@ export function SalesExecutivesPage() {
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
 
+  const [cityOptions, setCityOptions] = useState<string[]>(FALLBACK_CITIES);
   const [form, setForm] = useState({
     firstName: '',
     lastName: '',
     email: '',
     phone: '',
-    assignedCity: 'Bangalore',
+    assignedCity: FALLBACK_CITIES[0] ?? '',
     assignedArea: '',
   });
 
@@ -64,7 +66,22 @@ export function SalesExecutivesPage() {
     setLoading(true);
     setError(null);
     try {
-      setItems(await fetchSalesExecutives());
+      const [staff, cities] = await Promise.all([
+        fetchSalesExecutives(),
+        fetchAdminCities().catch(() => [] as Array<Record<string, unknown>>),
+      ]);
+      setItems(staff);
+      const names = cities
+        .map((row) => String(row.name ?? '').trim())
+        .filter(Boolean);
+      if (names.length) {
+        setCityOptions(names);
+        setForm((prev) =>
+          names.includes(prev.assignedCity)
+            ? prev
+            : { ...prev, assignedCity: names[0] ?? '' },
+        );
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load sales staff');
     } finally {
@@ -139,7 +156,7 @@ export function SalesExecutivesPage() {
         lastName: '',
         email: '',
         phone: '',
-        assignedCity: 'Bangalore',
+        assignedCity: cityOptions[0] ?? '',
         assignedArea: '',
       });
       setShowForm(false);
@@ -314,7 +331,7 @@ export function SalesExecutivesPage() {
                   value={form.assignedCity}
                   onChange={(e) => setForm({ ...form, assignedCity: e.target.value })}
                 >
-                  {CITIES.map((city) => (
+                  {cityOptions.map((city) => (
                     <option key={city} value={city}>
                       {city}
                     </option>

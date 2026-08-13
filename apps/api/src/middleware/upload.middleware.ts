@@ -10,6 +10,22 @@ const ALLOWED_IMAGE_MIMES = [
   'image/avif',
 ];
 
+export function maxImageUploadMb() {
+  return Math.round(config.upload.maxImageBytes / (1024 * 1024));
+}
+
+export function imageTooLargeMessage(fileName?: string) {
+  const mb = maxImageUploadMb();
+  if (fileName) {
+    return `"${fileName}" is larger than ${mb} MB. Please choose an image of ${mb} MB or less.`;
+  }
+  return `This image is larger than ${mb} MB. Please choose a file of ${mb} MB or less.`;
+}
+
+export function imageTooLargeError(fileName?: string) {
+  return AppError.fileTooLarge(imageTooLargeMessage(fileName));
+}
+
 export const mediaUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: config.upload.maxImageBytes, files: 1 },

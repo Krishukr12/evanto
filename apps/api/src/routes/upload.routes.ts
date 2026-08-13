@@ -2,7 +2,7 @@ import { Router, type RequestHandler } from 'express';
 import multer from 'multer';
 import { z } from 'zod';
 import { authenticate, authorize } from '../middleware/auth.middleware';
-import { mediaUpload, ALLOWED_IMAGE_MIMES } from '../middleware/upload.middleware';
+import { mediaUpload, ALLOWED_IMAGE_MIMES, imageTooLargeError } from '../middleware/upload.middleware';
 import { asyncHandler } from '../middleware/error.middleware';
 import { validateBody } from '../middleware/validate.middleware';
 import { PERMISSIONS, UserRole } from '@venue-manager/types';
@@ -29,11 +29,7 @@ const multerSingle: RequestHandler = (req, res, next) => {
   mediaUpload.single('file')(req, res, (err) => {
     if (err instanceof multer.MulterError) {
       if (err.code === 'LIMIT_FILE_SIZE') {
-        return next(
-          AppError.badRequest(
-            `Image exceeds ${Math.round(config.upload.maxImageBytes / (1024 * 1024))}MB limit`,
-          ),
-        );
+        return next(imageTooLargeError());
       }
       return next(AppError.badRequest(err.message));
     }

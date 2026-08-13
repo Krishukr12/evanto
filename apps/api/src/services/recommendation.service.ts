@@ -61,14 +61,16 @@ function matchLabel(percent: number): string {
 }
 
 function toCard(
-  scored: ScoredSuggestion & { distanceKm?: number | null; venue?: VenueRow | null },
+  scored: ScoredSuggestion & {
+    distanceKm?: number | null;
+    venue?: VenueRow | null;
+    businessImages?: Array<{ url: string }>;
+  },
 ): RecommendationCard {
   const b = scored.business;
   const venue = scored.venue;
   const matchPercent = Math.max(0, Math.min(100, Math.round(scored.score)));
-  const hero =
-    venue?.images?.[0]?.url ||
-    null;
+  const hero = venue?.images?.[0]?.url || scored.businessImages?.[0]?.url || null;
   return {
     id: venue?.id || b.id,
     businessId: b.id,
@@ -178,6 +180,11 @@ export class RecommendationService {
             : {}),
       },
       include: {
+        images: {
+          where: { deletedAt: null },
+          orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }],
+          take: 1,
+        },
         venue: {
           where: { deletedAt: null, status: 'APPROVED' },
           include: {
@@ -195,8 +202,13 @@ export class RecommendationService {
             : [{ isFeatured: 'desc' }, { rating: 'desc' }],
     });
 
-    const scored: Array<ScoredSuggestion & { distanceKm: number | null; venue: VenueRow | null }> =
-      [];
+    const scored: Array<
+      ScoredSuggestion & {
+        distanceKm: number | null;
+        venue: VenueRow | null;
+        businessImages: Array<{ url: string }>;
+      }
+    > = [];
 
     for (const biz of businesses) {
       if (referenceVenue && biz.venue?.id === referenceVenue.id) continue;
@@ -281,6 +293,7 @@ export class RecommendationService {
         ...result,
         distanceKm,
         venue: (biz.venue as VenueRow | null) ?? null,
+        businessImages: biz.images || [],
       });
     }
 
@@ -324,6 +337,15 @@ export class RecommendationService {
           address: true,
           city: { select: { name: true } },
           images: { where: { isPrimary: true }, take: 1, select: { url: true } },
+          business: {
+            select: {
+              images: {
+                where: { deletedAt: null, isPrimary: true },
+                take: 1,
+                select: { url: true },
+              },
+            },
+          },
         },
       }),
     ]);

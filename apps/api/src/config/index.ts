@@ -70,8 +70,8 @@ export const config = {
     apiSecret: process.env.CLOUDINARY_API_SECRET || '',
   },
   upload: {
-    maxImageBytes: parseInt(process.env.UPLOAD_MAX_IMAGE_BYTES || String(10 * 1024 * 1024), 10),
-    maxPdfBytes: parseInt(process.env.UPLOAD_MAX_PDF_BYTES || String(10 * 1024 * 1024), 10),
+    maxImageBytes: parseInt(process.env.UPLOAD_MAX_IMAGE_BYTES || String(50 * 1024 * 1024), 10),
+    maxPdfBytes: parseInt(process.env.UPLOAD_MAX_PDF_BYTES || String(50 * 1024 * 1024), 10),
     localDir: process.env.UPLOAD_LOCAL_DIR || path.resolve(__dirname, '../../uploads'),
     publicPath: '/uploads',
   },

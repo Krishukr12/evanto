@@ -1,5 +1,6 @@
 import { Prisma, UserRole, UserStatus, prisma, softDeleteData } from '@venue-manager/database';
 import { AppError } from '../lib/errors';
+import { logger } from '../lib/logger';
 import { forceLogoutUser } from '../lib/socket';
 import { auditService } from './audit.service';
 import { authService } from './auth.service';
@@ -24,12 +25,32 @@ function generatePassword(): string {
   return crypto.randomBytes(6).toString('base64url') + 'A1';
 }
 
+/**
+ * `next_employee_code()` lives in a SQL migration, not the Prisma schema.
+ * Production DBs set up with `db push` never get that function, so staff create 500s.
+ */
+async function ensureEmployeeCodeAllocator(tx: Tx): Promise<void> {
+  await tx.$executeRawUnsafe(`CREATE SEQUENCE IF NOT EXISTS employee_code_seq START 1`);
+  await tx.$executeRawUnsafe(`
+CREATE OR REPLACE FUNCTION next_employee_code() RETURNS TEXT AS $$
+BEGIN
+  RETURN 'EMP-' || lpad(nextval('employee_code_seq')::text, 6, '0');
+END;
+$$ LANGUAGE plpgsql;
+`);
+}
+
 export async function allocateEmployeeCode(tx: Tx): Promise<string> {
+  await ensureEmployeeCodeAllocator(tx);
   const rows = await tx.$queryRaw<Array<{ code: string }>>`
     SELECT next_employee_code() AS code
   `;
-  const code = rows[0]?.code;
-  if (!code) throw new AppError('Failed to allocate employee code', 500, 'EMPLOYEE_CODE');
+  const row = rows[0] as Record<string, unknown> | undefined;
+  const code = row?.code ?? (row ? Object.values(row)[0] : undefined);
+  if (typeof code !== 'string' || !code) {
+    logger.error('Failed to allocate employee code', { rows });
+    throw new AppError('Failed to allocate employee code', 500, 'EMPLOYEE_CODE');
+  }
   return code;
 }
 

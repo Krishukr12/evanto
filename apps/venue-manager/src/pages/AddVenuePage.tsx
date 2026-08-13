@@ -14,7 +14,7 @@ import { AppWorkspaceShell } from '@/components/workspace-shell';
 import { venueManagerNavGroups } from '@/lib/nav';
 import { useAuth } from '@/lib/auth';
 import { useEntitlements } from '@/lib/entitlement-context';
-import { api } from '@/lib/api';
+import { api, MAX_IMAGE_UPLOAD_MB } from '@/lib/api';
 import { formatSaasApiError } from '@/lib/saas-errors';
 import {
   BUSINESS_TYPES,
@@ -89,6 +89,7 @@ export function AddVenuePage() {
   >([]);
   const [matchingProfile, setMatchingProfile] = useState<MatchingProfileState>(emptyMatchingProfile);
   const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [dragIndex, setDragIndex] = useState<number | null>(null);
@@ -136,6 +137,7 @@ export function AddVenuePage() {
   const onUpload = async (files: FileList | null) => {
     if (!files?.length) return;
     setUploading(true);
+    setUploadError(null);
     setSubmitError(null);
     try {
       const uploaded: Array<{ url: string; caption?: string; isPrimary?: boolean }> = [];
@@ -156,7 +158,7 @@ export function AddVenuePage() {
         return next;
       });
     } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : 'Upload failed');
+      setUploadError(formatSaasApiError(err, 'Upload failed'));
     } finally {
       setUploading(false);
     }
@@ -507,7 +509,7 @@ export function AddVenuePage() {
             <div>
               <h2 className="text-sm font-semibold text-slate-900">Photos</h2>
               <p className="mt-0.5 text-xs text-slate-500">
-                Drag to reorder · drop files to upload · set primary thumbnail
+                JPEG, PNG, WebP, or AVIF · max {MAX_IMAGE_UPLOAD_MB} MB each
               </p>
             </div>
             <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
@@ -523,10 +525,21 @@ export function AddVenuePage() {
                 multiple
                 className="hidden"
                 disabled={uploading || atLimit}
-                onChange={(e) => void onUpload(e.target.files)}
+                onChange={(e) => {
+                  void onUpload(e.target.files);
+                  e.target.value = '';
+                }}
               />
             </label>
           </div>
+          {uploadError ? (
+            <div
+              role="alert"
+              className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+            >
+              {uploadError}
+            </div>
+          ) : null}
           {images.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-4 py-10 text-center">
               <ImagePlus className="h-8 w-8 text-slate-300" />

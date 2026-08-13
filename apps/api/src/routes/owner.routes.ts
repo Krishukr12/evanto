@@ -4,7 +4,7 @@ import { prisma } from '@venue-manager/database';
 import { authenticate, authorize, requireRole } from '../middleware/auth.middleware';
 import { validateBody, validateParams } from '../middleware/validate.middleware';
 import { asyncHandler } from '../middleware/error.middleware';
-import { mediaUpload } from '../middleware/upload.middleware';
+import { mediaUpload, imageTooLargeError } from '../middleware/upload.middleware';
 import {
   requireModule,
   requireModuleQuota,
@@ -27,6 +27,7 @@ import { ownerCrmService } from '../services/owner-crm.service';
 import { mediaService } from '../services/media';
 import { meteringService } from '../services/saas/metering.service';
 import { AppError } from '../lib/errors';
+import { syncLinkedVenueGallery } from '../lib/venue-gallery';
 import { z } from 'zod';
 
 const router = Router();
@@ -157,7 +158,7 @@ router.post(
     mediaUpload.single('file')(req, res, (err) => {
       if (err instanceof multer.MulterError) {
         if (err.code === 'LIMIT_FILE_SIZE') {
-          return next(AppError.badRequest('File too large'));
+          return next(imageTooLargeError());
         }
         return next(AppError.badRequest(err.message));
       }
@@ -281,6 +282,7 @@ router.post(
         sortOrder: count,
       },
     });
+    await syncLinkedVenueGallery(business.id);
     res.status(201).json({ success: true, data: image });
   }),
 );
@@ -338,6 +340,7 @@ router.patch(
       where: { businessId: business.id, deletedAt: null },
       orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
     });
+    await syncLinkedVenueGallery(business.id);
     res.json({ success: true, data: images });
   }),
 );
@@ -379,6 +382,7 @@ router.put(
       where: { businessId: business.id, deletedAt: null },
       orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
     });
+    await syncLinkedVenueGallery(business.id);
     res.json({ success: true, data: images });
   }),
 );
@@ -441,6 +445,7 @@ router.delete(
     );
 
     const images = remaining.map((img, index) => ({ ...img, sortOrder: index }));
+    await syncLinkedVenueGallery(business.id);
     res.json({ success: true, data: images });
   }),
 );

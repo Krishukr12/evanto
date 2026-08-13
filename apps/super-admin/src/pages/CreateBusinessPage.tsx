@@ -5,7 +5,7 @@ import { ImagePlus, Loader2, Trash2, Upload } from 'lucide-react';
 import { AppWorkspaceShell } from '@/components/workspace-shell';
 import { navForRole, workspaceTitleForRole } from '@/lib/nav';
 import { useAuth } from '@/lib/auth';
-import { ApiError, api } from '@/lib/api';
+import { ApiError, api, MAX_IMAGE_UPLOAD_MB } from '@/lib/api';
 import {
   BUSINESS_TYPES,
   INDIAN_STATES,
@@ -64,6 +64,7 @@ export function CreateBusinessPage() {
     Partial<Record<'parkingCapacity' | 'roomsCount', string>>
   >({});
   const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [changeRequestNotes, setChangeRequestNotes] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle');
@@ -366,6 +367,7 @@ export function CreateBusinessPage() {
   const onUpload = async (files: FileList | null) => {
     if (!files?.length) return;
     setUploading(true);
+    setUploadError(null);
     setSubmitError(null);
     try {
       const uploaded: Array<{ url: string; caption?: string; isPrimary?: boolean }> = [];
@@ -388,7 +390,7 @@ export function CreateBusinessPage() {
       });
       saveDraft();
     } catch (err) {
-      setSubmitError(formatApiError(err, 'Upload failed'));
+      setUploadError(formatApiError(err, 'Upload failed'));
     } finally {
       setUploading(false);
     }
@@ -743,7 +745,12 @@ export function CreateBusinessPage() {
           {stepIndex === 5 ? (
             <div className="space-y-4">
               <div className="flex items-center justify-between gap-3">
-                <p className="text-sm font-medium text-[hsl(var(--ws-ink))]">Venue photos</p>
+                <div>
+                  <p className="text-sm font-medium text-[hsl(var(--ws-ink))]">Venue photos</p>
+                  <p className="mt-0.5 text-xs text-[hsl(var(--ws-ink-muted))]">
+                    JPEG, PNG, WebP, or AVIF · max {MAX_IMAGE_UPLOAD_MB} MB each
+                  </p>
+                </div>
                 <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[hsl(var(--ws-surface-muted))] bg-white px-3 py-2 text-xs font-semibold text-[hsl(var(--ws-ink))] transition hover:border-[hsl(var(--ws-mist))] hover:bg-[hsl(var(--ws-canvas))]">
                   {uploading ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -757,10 +764,21 @@ export function CreateBusinessPage() {
                     multiple
                     className="hidden"
                     disabled={uploading}
-                    onChange={(e) => void onUpload(e.target.files)}
+                    onChange={(e) => {
+                      void onUpload(e.target.files);
+                      e.target.value = '';
+                    }}
                   />
                 </label>
               </div>
+              {uploadError ? (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-[hsl(var(--ws-danger)/0.25)] bg-[rgb(254_242_242)] px-4 py-3 text-sm text-[hsl(var(--ws-danger))]"
+                >
+                  {uploadError}
+                </div>
+              ) : null}
               {images.length === 0 ? (
                 <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[hsl(var(--ws-mist))] bg-[hsl(var(--ws-canvas))] px-4 py-12 text-center">
                   <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[rgb(232_243_244)] text-[hsl(var(--ws-primary))]">

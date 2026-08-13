@@ -1,6 +1,7 @@
 import { prisma, type MediaAsset } from '@venue-manager/database';
 import { AppError } from '../../lib/errors';
 import { config } from '../../config';
+import { imageTooLargeError } from '../../middleware/upload.middleware';
 import {
   buildMediaFolder,
   isMediaEntityType,
@@ -103,9 +104,7 @@ export class MediaService {
     }
 
     if (file.size > config.upload.maxImageBytes) {
-      throw AppError.badRequest(
-        `Image exceeds ${Math.round(config.upload.maxImageBytes / (1024 * 1024))}MB limit`,
-      );
+      throw imageTooLargeError(file.originalname);
     }
 
     return file;

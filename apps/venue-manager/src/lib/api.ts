@@ -2,6 +2,7 @@ import {
   ApiError,
   createApiClient,
   createLocalStorageTokenStore,
+  MAX_IMAGE_UPLOAD_MB,
   type AuthSession,
   type AuthUser,
 } from '@venue-manager/api-client';
@@ -13,7 +14,7 @@ const STORAGE_KEY = 'vm_venue_manager_auth';
 export const tokenStore = createLocalStorageTokenStore(STORAGE_KEY);
 export const api = createApiClient(API_URL, tokenStore);
 
-export { ApiError };
+export { ApiError, MAX_IMAGE_UPLOAD_MB };
 export type { AuthSession, AuthUser };
 
 export function getSession() {

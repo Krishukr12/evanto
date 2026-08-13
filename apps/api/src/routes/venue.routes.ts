@@ -8,6 +8,7 @@ import { validateQuery } from '../middleware/validate.middleware';
 import { venueSearchSchema } from '@venue-manager/validation';
 import { notificationService } from '../services/notification.service';
 import { authService } from '../services/auth.service';
+import { salesGallerySelect, withSalesGallery } from '../lib/venue-gallery';
 
 const router = Router();
 
@@ -19,11 +20,12 @@ router.get(
       include: {
         city: { select: { name: true, slug: true } },
         images: { where: { isPrimary: true }, take: 1 },
+        business: salesGallerySelect(1),
       },
       orderBy: { rating: 'desc' },
       take: 8,
     });
-    res.json({ success: true, data: venues });
+    res.json({ success: true, data: venues.map(withSalesGallery) });
   }),
 );
 
@@ -35,11 +37,12 @@ router.get(
       include: {
         city: { select: { name: true, slug: true } },
         images: { where: { isPrimary: true }, take: 1 },
+        business: salesGallerySelect(1),
       },
       orderBy: { bookingCount: 'desc' },
       take: 8,
     });
-    res.json({ success: true, data: venues });
+    res.json({ success: true, data: venues.map(withSalesGallery) });
   }),
 );
 
@@ -60,10 +63,11 @@ router.get(
       include: {
         city: { select: { name: true, slug: true } },
         images: { where: { isPrimary: true }, take: 1 },
+        business: salesGallerySelect(1),
       },
     });
 
-    res.json({ success: true, data: venues });
+    res.json({ success: true, data: venues.map(withSalesGallery) });
   }),
 );
 
@@ -126,6 +130,7 @@ router.get(
           city: { select: { name: true, slug: true, state: true } },
           images: { orderBy: { sortOrder: 'asc' }, take: 3 },
           amenities: { include: { amenity: true }, take: 5 },
+          business: salesGallerySelect(3),
         },
         orderBy,
         skip,
@@ -136,7 +141,7 @@ router.get(
 
     res.json({
       success: true,
-      data: venues,
+      data: venues.map(withSalesGallery),
       meta: {
         total,
         page,
@@ -265,6 +270,7 @@ router.get(
           take: 10,
         },
         owner: { select: { firstName: true, lastName: true, phone: true } },
+        business: salesGallerySelect(),
       },
     });
 
@@ -277,7 +283,7 @@ router.get(
       data: { viewCount: { increment: 1 } },
     });
 
-    res.json({ success: true, data: venue });
+    res.json({ success: true, data: withSalesGallery(venue) });
   }),
 );
 
