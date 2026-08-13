@@ -1,8 +1,0 @@
-{
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "vite",
-  "installCommand": "pnpm install",
-  "buildCommand": "pnpm --filter @venue-manager/super-admin build",
-  "outputDirectory": "apps/super-admin/dist",
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
-}

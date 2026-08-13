@@ -1,31 +1,20 @@
-# Deploy Venue Manager on Vercel
+# Deploy Venue Manager on Vercel (**evanto-manager**)
 
-## Critical Vercel settings
+## Project settings (required)
 
-Your log showed `turbo` building `@venue-manager/database` + `@venue-manager/super-admin`. That means the project is building from the **monorepo root** with turbo — not the Vite app alone.
-
-In the **venue-manager** Vercel project → Settings:
-
-| Setting | Must be |
-|--------|---------|
-| **Root Directory** | `apps/venue-manager` (Edit → set this → Save) |
-| **Build Command** | **Override OFF** / empty (do not use `pnpm build` or `turbo`) |
-| **Install Command** | **Override OFF** / empty |
-| **Output Directory** | **Override OFF** / empty |
+| Setting | Value |
+|--------|--------|
+| **Root Directory** | `apps/venue-manager` |
 | **Framework** | Vite |
+| **Build / Install / Output** | from [`apps/venue-manager/vercel.json`](../apps/venue-manager/vercel.json) — Install `cd ../.. && pnpm install`, Build `pnpm exec vite build`, Output `dist` |
 
-Env: `VITE_API_URL=https://api.evanto.co.in/api/v1`
+Env:
 
-Then Redeploy.
+```text
+VITE_API_URL=https://api.evanto.co.in/api/v1
+```
 
-## What should run
-
-Only:
-
-1. `pnpm install` (from monorepo root via `vercel.json`)
-2. `pnpm exec vite build` → `dist/`
-
-Not API. Not Prisma. Not database `tsc`.
+If Build Command still shows `super-admin`, cancel and re-import after the root `vercel.json` removal is on `master` (that file was poisoning new projects).
 
 ## After deploy
 
