@@ -18,31 +18,25 @@
     @apply overflow-x-hidden bg-background font-body text-foreground antialiased;
   }
 
-  body::after {
-    content: '';
-    pointer-events: none;
-    position: fixed;
-    inset: 0;
-    z-index: 9999;
-    opacity: 0.028;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  }
-
   h1,
   h2,
   h3 {
-    @apply font-display font-normal tracking-tight text-foreground;
+    @apply font-display font-semibold tracking-tight text-foreground;
   }
 
   ::selection {
-    background: hsl(var(--primary) / 0.2);
-    color: hsl(var(--foreground));
+    background: #d39a2c;
+    color: #202326;
+  }
+
+  em {
+    font-style: italic;
   }
 }
 
 @layer components {
   .ds-container {
-    @apply mx-auto w-full max-w-content px-5 sm:px-8;
+    @apply mx-auto w-full max-w-content px-5 sm:px-8 lg:px-10;
   }
 
   .ds-section {
@@ -50,35 +44,35 @@
   }
 
   .ds-section-label {
-    @apply mb-3 font-body text-[11px] font-medium uppercase tracking-[0.2em] text-muted-foreground;
+    @apply mb-3 font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-primary;
   }
 
   .ds-heading-xl {
-    @apply font-display text-[2.125rem] leading-[1.08] sm:text-5xl lg:text-[3.25rem];
+    @apply font-display text-[3.25rem] font-semibold leading-[0.88] tracking-[-0.05em] sm:text-6xl lg:text-[5.5rem];
   }
 
   .ds-heading-lg {
-    @apply font-display text-[1.75rem] leading-[1.12] sm:text-[2.125rem];
+    @apply font-display text-[2.25rem] font-semibold leading-[0.95] tracking-[-0.04em] sm:text-[2.75rem] lg:text-[3.375rem];
   }
 
   .ds-heading-md {
-    @apply font-display text-xl leading-snug sm:text-2xl;
+    @apply font-display text-[1.75rem] font-semibold leading-none tracking-tight sm:text-[1.875rem];
   }
 
   .ds-body {
-    @apply text-[15px] leading-[1.7] text-muted-foreground;
+    @apply text-base leading-[1.7] text-muted-foreground;
   }
 
   .ds-body-sm {
-    @apply text-sm leading-relaxed text-muted-foreground;
+    @apply text-[13px] leading-relaxed text-muted-foreground;
   }
 
   .ds-card {
-    @apply rounded-card border border-border bg-card shadow-soft;
+    @apply border border-border bg-card;
   }
 
   .ds-card-interactive {
-    @apply ds-card transition-all duration-normal hover:-translate-y-0.5 hover:shadow-card-hover;
+    @apply ds-card transition-all duration-normal hover:-translate-y-1 hover:shadow-card-hover;
   }
 
   .ds-rule {
@@ -90,11 +84,15 @@
   }
 
   .ds-rule-accent {
-    @apply h-0.5 w-12 bg-primary;
+    @apply h-px w-10 bg-primary;
   }
 
   .ds-nav-link {
-    @apply text-[13px] font-medium uppercase tracking-[0.12em] text-muted-foreground transition-colors duration-normal hover:text-foreground;
+    @apply relative py-2 text-sm text-muted-foreground transition-colors duration-normal hover:text-foreground;
+  }
+
+  .ds-nav-link-active {
+    @apply text-foreground after:absolute after:inset-x-0 after:-bottom-[1.3rem] after:h-0.5 after:bg-primary;
   }
 
   .ds-link-underline {
@@ -112,24 +110,23 @@
   }
 
   .ds-tag {
-    @apply inline-block border border-border bg-transparent px-3 py-1 font-body text-xs uppercase tracking-wider text-muted-foreground transition-colors hover:border-foreground hover:text-foreground;
+    @apply inline-block bg-tag px-2 py-1 font-body text-[10px] text-muted-foreground;
   }
 
   .ds-badge {
-    @apply inline-flex items-center border border-border px-2 py-0.5 font-body text-[10px] font-medium uppercase tracking-wider text-muted-foreground;
+    @apply inline-flex items-center font-mono text-[10px] font-medium uppercase tracking-[0.03em] text-muted-foreground;
   }
 
   .ds-badge-primary {
-    @apply inline-flex items-center bg-primary px-2.5 py-0.5 font-body text-[10px] font-medium uppercase tracking-wider text-primary-foreground;
+    @apply inline-flex items-center bg-primary px-2.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-primary-foreground;
   }
 
   .ds-badge-soft {
-    @apply inline-flex items-center bg-accent px-2.5 py-0.5 font-body text-[10px] font-medium uppercase tracking-wider text-accent-foreground;
+    @apply inline-flex items-center bg-tag px-2.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-muted-foreground;
   }
 
-  /* Portal / dashboard vocabulary — same editorial tokens, structured surfaces */
   .ds-panel {
-    @apply rounded-card border border-border bg-card shadow-soft;
+    @apply border border-border bg-card;
   }
 
   .ds-panel-header {
@@ -137,35 +134,47 @@
   }
 
   .ds-panel-title {
-    @apply font-display text-lg leading-snug text-foreground;
+    @apply font-display text-lg font-semibold leading-snug text-foreground;
   }
 
   .ds-card-stat {
-    @apply rounded-card border border-border bg-card px-5 py-4 shadow-soft;
+    @apply border border-border bg-card px-5 py-4;
   }
 
   .ds-stat-label {
-    @apply text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground;
+    @apply font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground;
   }
 
   .ds-stat-value {
-    @apply mt-1.5 font-display text-2xl leading-none text-foreground;
+    @apply mt-1.5 font-display text-2xl font-semibold leading-none text-foreground;
   }
 
   .ds-chip {
-    @apply inline-flex items-center gap-1.5 border border-border bg-transparent px-3.5 py-1.5 font-body text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground transition-colors duration-normal hover:border-foreground/40 hover:text-foreground;
+    @apply inline-flex items-center gap-1.5 border border-border bg-card px-3.5 py-1.5 font-body text-xs font-medium text-muted-foreground transition-colors duration-normal hover:border-primary hover:text-foreground;
   }
 
   .ds-chip-active {
-    @apply border-foreground bg-foreground text-background hover:border-foreground hover:text-background;
+    @apply border-primary bg-primary text-primary-foreground hover:border-primary hover:text-primary-foreground;
   }
 
   .ds-field-label {
-    @apply mb-1.5 block text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground;
+    @apply mb-2 block text-[11px] text-muted-foreground;
   }
 
   .ds-eyebrow {
-    @apply font-body text-[11px] font-semibold uppercase tracking-[0.2em] text-primary;
+    @apply font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-primary;
+  }
+
+  .ds-text-btn {
+    @apply inline-flex items-center gap-2 text-[13px] font-semibold text-primary transition-colors hover:text-primary-hover;
+  }
+
+  .ds-verified {
+    @apply inline-flex items-center gap-1.5 font-mono text-[10px] tracking-[0.03em] text-success;
+  }
+
+  .ds-pulse {
+    @apply h-[7px] w-[7px] rounded-full bg-live shadow-[0_0_0_4px_rgba(105,144,113,0.15)];
   }
 }
 
@@ -180,5 +189,9 @@
 
   .font-body {
     font-family: var(--font-body);
+  }
+
+  .font-mono {
+    font-family: var(--font-mono);
   }
 }

@@ -43,7 +43,6 @@ export function MatchResultsPage() {
       <main className="flex-1 border-b border-border py-10 md:py-14">
         <Container>
           <p className="ds-section-label">Your matches</p>
-          <div className="ds-rule-accent mb-6" />
           <h1 className="ds-heading-lg mb-3">Venues ranked for your event</h1>
           <p className="ds-body mb-2 max-w-2xl">
             Reference <span className="font-semibold text-foreground">{lead.leadNumber}</span>. A
@@ -79,10 +78,10 @@ export function MatchResultsPage() {
               {items.map((item) => (
                 <li key={item.business.id} className="ds-card-interactive flex flex-col p-5">
                   <div className="flex items-start justify-between gap-3">
-                    <h2 className="font-display text-lg leading-snug text-foreground">
+                    <h2 className="font-display text-[1.625rem] font-semibold leading-none text-foreground">
                       {item.business.businessName}
                     </h2>
-                    <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-bold tabular-nums text-primary">
+                    <span className="shrink-0 bg-foreground px-2 py-1 font-mono text-[10px] text-background">
                       {item.score}% match
                     </span>
                   </div>
@@ -100,7 +99,7 @@ export function MatchResultsPage() {
                       {item.reasons.map((r) => (
                         <span
                           key={r}
-                          className="bg-muted px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-subtle"
+                          className="bg-tag px-2 py-1 text-[10px] text-muted-foreground"
                         >
                           {r}
                         </span>
@@ -110,7 +109,7 @@ export function MatchResultsPage() {
                   <div className="mt-auto flex items-center gap-3 pt-5">
                     <Link
                       to={`/businesses/${item.business.slug}/book`}
-                      className="inline-flex h-9 items-center border border-primary bg-primary px-4 text-[11px] font-medium uppercase tracking-wider text-primary-foreground transition-colors duration-normal hover:border-primary-hover hover:bg-primary-hover"
+                      className="inline-flex h-10 items-center border border-primary bg-primary px-4 text-xs font-semibold text-primary-foreground transition-colors duration-normal hover:border-primary-hover hover:bg-primary-hover"
                     >
                       Request booking
                     </Link>

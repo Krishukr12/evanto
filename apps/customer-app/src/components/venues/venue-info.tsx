@@ -25,7 +25,7 @@ export function VenueInfo({ venue }: VenueInfoProps) {
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
           <span className="flex items-center gap-1 font-semibold text-foreground">
-            <Star className="h-4 w-4 fill-foreground" strokeWidth={0} />
+            <Star className="h-4 w-4 fill-gold text-gold" strokeWidth={0} />
             {venue.rating.toFixed(1)}
             <span className="font-normal text-muted-foreground">({venue.reviewCount} reviews)</span>
           </span>

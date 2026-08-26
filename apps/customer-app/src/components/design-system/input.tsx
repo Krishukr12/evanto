@@ -8,7 +8,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     <input
       type={type}
       className={cn(
-        'flex h-11 w-full border border-input bg-background px-4 font-body text-sm text-foreground transition-colors duration-normal ease-out placeholder:text-subtle focus-visible:border-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-50',
+        'flex h-11 w-full border border-border bg-[#faf7f1] px-3 font-body text-[13px] text-foreground transition-colors duration-normal ease-out placeholder:text-muted-foreground focus-visible:border-primary focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50',
         className,
       )}
       ref={ref}
@@ -25,7 +25,7 @@ export const Select = React.forwardRef<
   <select
     ref={ref}
     className={cn(
-      'flex h-11 w-full cursor-pointer appearance-none border border-input bg-background px-4 font-body text-sm text-foreground transition-colors duration-normal ease-out focus-visible:border-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-50',
+      'flex h-11 w-full cursor-pointer appearance-none border border-border bg-[#faf7f1] px-3 font-body text-[13px] text-foreground transition-colors duration-normal ease-out focus-visible:border-primary focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50',
       className,
     )}
     {...props}

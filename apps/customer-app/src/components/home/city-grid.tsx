@@ -34,9 +34,9 @@ export function CityGrid({ cities }: { cities: City[] }) {
                 className="object-cover transition-transform duration-slow ease-out group-hover:scale-[1.04]"
                 sizes="200px"
               />
-              <div className="absolute inset-x-0 bottom-0 border-t border-border/40 bg-background/90 px-3 py-2.5 backdrop-blur-sm">
-                <p className="font-display text-base text-foreground">{city.name}</p>
-                <p className="text-[10px] uppercase tracking-wider text-subtle">
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-3 py-2.5">
+                <p className="font-display text-lg font-semibold text-white">{city.name}</p>
+                <p className="font-mono text-[10px] text-white/80">
                   {city._count?.venues || 0} venues
                 </p>
               </div>

@@ -56,6 +56,7 @@ function PageFallback() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background">
       <div className="w-full max-w-md space-y-3 px-6">
+        <p className="ds-eyebrow">Evanto</p>
         <Skeleton className="h-8 w-48" />
         <Skeleton className="h-4 w-full" />
         <Skeleton className="h-4 w-3/4" />

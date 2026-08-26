@@ -14,6 +14,9 @@
 | Env on server | `/opt/evanto/backend/.env` |
 | WhatsApp volume | `/opt/evanto/whatsapp` → `/app/storage/whatsapp` |
 
+
+ssh -i ~/.ssh/evanto-aws-ec2-key.pem ubuntu@40.192.36.113
+
 ---
 
 ## 0. One-time AWS / EC2 prep (do before first deploy)

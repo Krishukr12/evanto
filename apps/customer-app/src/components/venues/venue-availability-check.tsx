@@ -123,11 +123,13 @@ export function VenueAvailabilityCheck({
   };
 
   return (
-    <aside className="sticky top-24 rounded-card border border-border bg-card/90 p-5 shadow-card backdrop-blur-sm">
+    <aside className="sticky top-24 border border-border bg-card p-6 shadow-card">
       <div className="flex items-baseline justify-between gap-3">
         <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-subtle">From</p>
-          <p className="mt-0.5 font-display text-2xl text-foreground">{formatCurrency(basePrice)}</p>
+          <p className="text-[11px] text-muted-foreground">From</p>
+          <p className="mt-0.5 font-display text-[2rem] font-semibold leading-none text-foreground">
+            {formatCurrency(basePrice)}
+          </p>
         </div>
         <div className="text-right text-xs text-subtle">
           <p>
@@ -210,7 +212,7 @@ export function VenueAvailabilityCheck({
 
       {step === 'done' ? (
         <div className="space-y-3 text-center">
-          <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-600" />
+          <CheckCircle2 className="mx-auto h-10 w-10 text-success" />
           <p className="font-semibold text-foreground">Enquiry received</p>
           {enquiryNumber ? (
             <p className="text-xs text-subtle">Reference {enquiryNumber}</p>
@@ -219,8 +221,8 @@ export function VenueAvailabilityCheck({
             className={cn(
               'inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold',
               phoneVerified
-                ? 'bg-emerald-50 text-emerald-800'
-                : 'bg-amber-50 text-amber-900',
+                ? 'bg-[#e2e8df] text-success'
+                : 'bg-[#efe6d6] text-foreground',
             )}
           >
             {phoneVerified ? 'Phone verified' : 'Phone not verified'}

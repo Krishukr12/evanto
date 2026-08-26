@@ -25,10 +25,11 @@ export function Providers({ children }: { children: React.ReactNode }) {
           toastOptions={{
             duration: 4000,
             style: {
-              borderRadius: '12px',
+              borderRadius: '0',
               background: 'hsl(var(--card))',
               color: 'hsl(var(--card-foreground))',
               border: '1px solid hsl(var(--border))',
+              fontFamily: "'IBM Plex Sans', Arial, sans-serif",
             },
           }}
         />

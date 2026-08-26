@@ -81,7 +81,7 @@ export function BusinessDetailPage() {
             <div className="space-y-10">
               {images.length > 0 ? (
                 <div className="space-y-3">
-                  <div className="relative aspect-[21/9] overflow-hidden rounded-card border border-border bg-surface">
+                  <div className="relative aspect-[21/9] overflow-hidden border border-border bg-surface">
                     <SafeImage
                       key={images[activeIndex]?.id}
                       src={images[activeIndex]?.url}
@@ -127,8 +127,7 @@ export function BusinessDetailPage() {
               <div className="grid gap-10 lg:grid-cols-[1fr_360px] lg:gap-16">
                 <div>
                   <p className="ds-section-label">Business</p>
-                  <div className="ds-rule-accent mb-5" />
-                  <h1 className="ds-heading-xl mb-3">{name}</h1>
+                  <h1 className="ds-heading-lg mb-3">{name}</h1>
                   {city ? (
                     <p className="mb-6 inline-flex items-center gap-1.5 text-sm text-muted-foreground">
                       <MapPin className="h-4 w-4" />

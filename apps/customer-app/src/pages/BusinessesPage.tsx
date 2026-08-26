@@ -62,11 +62,10 @@ export function BusinessesPage() {
       <Header showSearch />
       <main className="flex-1 bg-background">
         <Container className="py-10 md:py-14">
-          <p className="ds-section-label">Directory</p>
-          <div className="ds-rule-accent mb-5" />
-          <h1 className="ds-heading-lg mb-2">Approved businesses</h1>
-          <p className="ds-body mb-10">
-            Venues and partners live on the platform after admin approval.
+          <p className="ds-section-label">The people behind the moment</p>
+          <h1 className="ds-heading-lg mb-2">Find your event team.</h1>
+          <p className="ds-body mb-10 max-w-xl">
+            From first frame to final toast, discover professionals who understand your brief.
           </p>
           {error && <p className="mb-6 text-sm text-destructive">{error}</p>}
           {loading ? (
@@ -79,31 +78,33 @@ export function BusinessesPage() {
               </p>
             </div>
           ) : (
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-[19px] sm:grid-cols-2 lg:grid-cols-3">
               {businesses.map((b) => {
                 const thumb = thumbnailUrl(b.images);
                 return (
                   <Link
                     key={b.id}
                     to={`/businesses/${b.slug}`}
-                    className="ds-card-interactive block overflow-hidden"
+                    className="group block border border-border bg-card transition-all duration-normal hover:-translate-y-1 hover:shadow-card-hover"
                   >
-                    <div className="relative aspect-[16/10] bg-surface">
+                    <div className="relative aspect-[0.95/1] overflow-hidden bg-surface">
                       <SafeImage
                         src={thumb}
                         alt={b.businessName}
                         fallbackIndex={b.businessName.length}
-                        className="object-cover"
+                        className="object-cover transition-transform duration-slow group-hover:scale-[1.03]"
                         sizes="(max-width: 768px) 100vw, 33vw"
                       />
                     </div>
-                    <div className="p-5">
-                      <Badge className="mb-3">{b.type}</Badge>
-                      <h2 className="ds-heading-md mb-1">{b.businessName}</h2>
-                      <p className="ds-body-sm mb-3">{b.city}</p>
+                    <div className="p-[17px]">
+                      <Badge className="mb-2">{b.type}</Badge>
+                      <h2 className="font-display text-[1.625rem] font-semibold leading-none text-foreground group-hover:text-primary">
+                        {b.businessName}
+                      </h2>
+                      <p className="mt-2 text-[11px] text-muted-foreground">{b.city}</p>
                       {b.basePrice != null && (
-                        <p className="text-sm font-medium">
-                          {formatCurrency(Number(b.basePrice))}
+                        <p className="mt-3 border-t border-border pt-3 font-mono text-[11px] text-foreground">
+                          Starting {formatCurrency(Number(b.basePrice))}
                         </p>
                       )}
                     </div>

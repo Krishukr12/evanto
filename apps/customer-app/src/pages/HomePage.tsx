@@ -2,8 +2,11 @@ import { Suspense } from 'react';
 import { Header } from '@/components/layout/header';
 import { Footer } from '@/components/layout/footer';
 import { HeroSection } from '@/components/home/hero';
+import { CelebrationCategories } from '@/components/home/celebration-categories';
 import { OwnerCtaSection } from '@/components/home/owner-cta';
 import { PopularCities } from '@/components/home/popular-cities';
+import { TrustSection } from '@/components/home/trust-section';
+import { RequirementForm } from '@/components/home/requirement-form';
 import { Container, Section } from '@/components/design-system';
 import { Skeleton } from '@venue-manager/ui';
 import { ApiStatusBanner } from '@/components/ui/api-status-banner';
@@ -26,14 +29,21 @@ function SectionSkeleton() {
 
 export function HomePage() {
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col bg-background">
       <Header />
       <ApiStatusBanner />
       <main className="flex-1">
         <HeroSection />
+        <CelebrationCategories />
+        <Section className="pt-0">
+          <Container>
+            <RequirementForm />
+          </Container>
+        </Section>
         <Suspense fallback={<SectionSkeleton />}>
           <PopularCities />
         </Suspense>
+        <TrustSection />
         <OwnerCtaSection />
       </main>
       <Footer />

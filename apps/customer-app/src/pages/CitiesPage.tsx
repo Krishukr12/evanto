@@ -49,30 +49,33 @@ export function CitiesPage() {
       <Section>
         <Container>
           <SectionHeader
+            label="Destinations"
             title="Explore by city"
             description="Find venues in India's top event destinations."
           />
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-[19px] sm:grid-cols-2 lg:grid-cols-3">
             {cities.map((city, i) => (
               <Link
                 key={city.id}
                 to={`/venues?city=${city.slug}`}
-                className="group ds-card-interactive overflow-hidden"
+                className="group overflow-hidden border border-border bg-card transition-all duration-normal hover:-translate-y-1 hover:shadow-card-hover"
               >
-                <div className="relative aspect-[16/10] bg-surface">
+                <div className="relative aspect-[1.32/1] bg-surface">
                   <SafeImage
                     src={city.image}
                     alt={city.name}
                     fallbackIndex={i}
-                    className="object-cover transition-transform duration-500 group-hover:scale-105"
+                    className="object-cover transition-transform duration-slow group-hover:scale-[1.03]"
                     sizes="400px"
                   />
                 </div>
                 <div className="p-5">
-                  <h3 className="font-display text-lg text-foreground">{city.name}</h3>
-                  <p className="text-sm text-muted-foreground">{city.state}</p>
+                  <h3 className="font-display text-[1.75rem] font-semibold leading-none text-foreground">
+                    {city.name}
+                  </h3>
+                  <p className="mt-2 text-xs text-muted-foreground">{city.state}</p>
                   {city._count && (
-                    <p className="mt-1.5 text-xs font-medium uppercase tracking-wider text-primary">
+                    <p className="mt-3 border-t border-border pt-3 font-mono text-[11px] text-primary">
                       {city._count.venues} venues
                     </p>
                   )}

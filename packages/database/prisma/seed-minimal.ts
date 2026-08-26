@@ -1,9 +1,10 @@
 /**
  * Minimal production-bootstrap seed:
+ * - Wipes all app tables (keeps Prisma migrations)
  * - 2 SUPER_ADMIN users
  * - SaaS feature/plan/pricing catalog + default lead allocation rule
  *
- * Does NOT create venues, customers, bookings, sales users, or other demo data.
+ * Does NOT create venues, customers, bookings, sales users, cities, or other demo data.
  *
  *   pnpm --filter @venue-manager/database db:seed-minimal
  */
@@ -27,6 +28,29 @@ const SUPER_ADMINS = [
     lastName: 'Rao',
   },
 ] as const;
+
+/** Wipe all app tables so seed is a clean slate. Keeps `_prisma_migrations`. */
+async function resetDatabase() {
+  const tables = await prisma.$queryRaw<Array<{ tablename: string }>>`
+    SELECT tablename
+    FROM pg_tables
+    WHERE schemaname = 'public'
+      AND tablename NOT IN ('_prisma_migrations')
+  `;
+
+  if (tables.length === 0) return;
+
+  const tableList = tables.map(({ tablename }) => `"${tablename}"`).join(', ');
+  await prisma.$executeRawUnsafe(`TRUNCATE TABLE ${tableList} RESTART IDENTITY CASCADE`);
+  await prisma.$executeRawUnsafe(`
+    DO $$
+    BEGIN
+      IF EXISTS (SELECT 1 FROM pg_class WHERE relname = 'employee_code_seq' AND relkind = 'S') THEN
+        ALTER SEQUENCE employee_code_seq RESTART WITH 1;
+      END IF;
+    END $$;
+  `);
+}
 
 async function seedLeadAllocationRule(client: PrismaClient) {
   await client.leadAllocationRule.upsert({
@@ -54,7 +78,24 @@ async function seedLeadAllocationRule(client: PrismaClient) {
 }
 
 async function main() {
-  console.log('🌱 Minimal seed (super admins + SaaS catalog only)...');
+  console.log('🌱 Minimal seed (wipe + super admins + SaaS catalog only)...');
+
+  const before = await prisma.$queryRaw<Array<{ users: bigint; businesses: bigint; venues: bigint; bookings: bigint }>>`
+    SELECT
+      (SELECT COUNT(*) FROM users) AS users,
+      (SELECT COUNT(*) FROM businesses) AS businesses,
+      (SELECT COUNT(*) FROM venues) AS venues,
+      (SELECT COUNT(*) FROM bookings) AS bookings
+  `.catch(() => [{ users: 0n, businesses: 0n, venues: 0n, bookings: 0n }]);
+  const counts = before[0];
+  if (counts) {
+    console.log(
+      `🧹 Clearing existing data (users=${counts.users}, businesses=${counts.businesses}, venues=${counts.venues}, bookings=${counts.bookings})...`,
+    );
+  } else {
+    console.log('🧹 Clearing existing data...');
+  }
+  await resetDatabase();
 
   const passwordHash = await bcrypt.hash(DEFAULT_PASSWORD, 12);
 

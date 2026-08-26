@@ -14,7 +14,7 @@ interface VenueSearchFormProps {
 }
 
 const controlClass =
-  'h-full w-full min-w-0 bg-transparent font-body text-[13px] leading-none text-foreground outline-none placeholder:text-subtle';
+  'h-full w-full min-w-0 bg-transparent font-body text-sm leading-none text-foreground outline-none placeholder:text-muted-foreground';
 
 export function VenueSearchForm({
   defaultCity = '',
@@ -72,7 +72,7 @@ export function VenueSearchForm({
       <div className="absolute left-0 right-0 top-[calc(100%+4px)] z-30 max-h-72 overflow-auto border border-border bg-card shadow-card">
         {suggestions.venues.length > 0 ? (
           <div className="border-b border-border p-2">
-            <p className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-subtle">
+            <p className="px-2 py-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
               Venues
             </p>
             {suggestions.venues.map((v) => (
@@ -86,7 +86,7 @@ export function VenueSearchForm({
                 }}
               >
                 <span className="font-medium">{v.name}</span>
-                <span className="mt-0.5 block text-xs text-subtle">
+                <span className="mt-0.5 block text-xs text-muted-foreground">
                   {v.city?.name || v.address}
                 </span>
               </button>
@@ -95,7 +95,7 @@ export function VenueSearchForm({
         ) : null}
         {suggestions.cities.length > 0 ? (
           <div className="border-b border-border p-2">
-            <p className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-subtle">
+            <p className="px-2 py-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
               Cities
             </p>
             {suggestions.cities.map((c) => (
@@ -117,7 +117,7 @@ export function VenueSearchForm({
         ) : null}
         {suggestions.localities.length > 0 ? (
           <div className="p-2">
-            <p className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-subtle">
+            <p className="px-2 py-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
               Localities
             </p>
             {suggestions.localities.map((l) => (
@@ -138,7 +138,7 @@ export function VenueSearchForm({
           </div>
         ) : null}
         {!suggestions.venues.length && !suggestions.cities.length && !suggestions.localities.length ? (
-          <p className="px-4 py-3 text-sm text-subtle">No matches</p>
+          <p className="px-4 py-3 text-sm text-muted-foreground">No matches</p>
         ) : null}
       </div>
     ) : null;
@@ -148,7 +148,7 @@ export function VenueSearchForm({
       <div ref={wrapRef} className={cn('relative', className)}>
         <form
           onSubmit={handleSubmit}
-          className="flex h-10 max-w-md overflow-hidden border border-border bg-card"
+          className="flex h-11 max-w-md overflow-hidden border border-border bg-card"
         >
           <input
             type="text"
@@ -160,7 +160,7 @@ export function VenueSearchForm({
           />
           <button
             type="submit"
-            className="flex h-10 w-10 shrink-0 items-center justify-center bg-primary text-primary-foreground"
+            className="flex h-11 w-11 shrink-0 items-center justify-center bg-primary text-primary-foreground"
             aria-label="Search"
           >
             <Search className="h-3.5 w-3.5" />
@@ -172,25 +172,17 @@ export function VenueSearchForm({
   }
 
   return (
-    <div ref={wrapRef} className={cn('relative w-full max-w-xl', className)}>
+    <div ref={wrapRef} className={cn('relative w-full', className)}>
       <form
         onSubmit={handleSubmit}
-        className="flex h-11 w-full overflow-hidden border border-border bg-card shadow-soft"
+        className="grid border border-border bg-card p-5 shadow-search sm:grid-cols-2 lg:grid-cols-[1.2fr_1.4fr_0.8fr_auto] lg:items-end lg:gap-0 lg:p-[21px]"
       >
-        <div className="flex h-11 min-w-0 flex-[0.9] items-center gap-2 border-r border-border px-3">
-          <label htmlFor="search-city" className="sr-only">
-            City
+        <div className="border-b border-border py-3 lg:border-b-0 lg:border-r lg:py-0 lg:pr-[17px]">
+          <label htmlFor="search-city" className="mb-2 block text-[11px] text-muted-foreground">
+            Where?
           </label>
-          <span className="hidden shrink-0 text-[9px] font-medium uppercase tracking-[0.14em] text-subtle md:inline">
-            City
-          </span>
-          <select
-            id="search-city"
-            value={city}
-            onChange={(e) => setCity(e.target.value)}
-            className={controlClass}
-          >
-            <option value="">Any</option>
+          <select id="search-city" value={city} onChange={(e) => setCity(e.target.value)} className={controlClass}>
+            <option value="">Any city</option>
             {CITIES.map((c) => (
               <option key={c.slug} value={c.slug}>
                 {c.name}
@@ -198,21 +190,29 @@ export function VenueSearchForm({
             ))}
           </select>
         </div>
-        <div className="flex h-11 min-w-0 flex-[1.4] items-center border-r border-border px-3">
+        <div className="border-b border-border py-3 lg:border-b-0 lg:border-r lg:px-[17px] lg:py-0">
+          <label htmlFor="search-query" className="mb-2 block text-[11px] text-muted-foreground">
+            Venue or locality
+          </label>
           <input
+            id="search-query"
             type="text"
-            placeholder="Venue, locality, landmark…"
+            placeholder="Search venues…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onFocus={() => suggestions && setOpen(true)}
             className={controlClass}
           />
         </div>
-        <div className="flex h-11 w-20 items-center px-2 md:w-24">
+        <div className="border-b border-border py-3 lg:border-b-0 lg:px-[17px] lg:py-0">
+          <label htmlFor="search-guests" className="mb-2 block text-[11px] text-muted-foreground">
+            Guests
+          </label>
           <input
+            id="search-guests"
             type="number"
             min={1}
-            placeholder="Guests"
+            placeholder="Any"
             value={guests}
             onChange={(e) => setGuests(e.target.value)}
             className={controlClass}
@@ -220,10 +220,10 @@ export function VenueSearchForm({
         </div>
         <button
           type="submit"
-          className="flex h-11 w-11 shrink-0 items-center justify-center bg-primary text-primary-foreground"
-          aria-label="Search"
+          className="mt-3 inline-flex h-12 items-center justify-center gap-2 bg-primary px-5 text-[13px] font-semibold text-white transition-all hover:-translate-y-0.5 hover:bg-primary-hover lg:ml-[17px] lg:mt-0 lg:whitespace-nowrap"
         >
           <Search className="h-4 w-4" />
+          Search venues
         </button>
       </form>
       {dropdown}

@@ -66,7 +66,7 @@ export function LoginPage() {
               <h1 className="ds-heading-xl mb-4">
                 Sign in to
                 <br />
-                book &amp; manage
+                book &amp; <em className="text-primary">manage</em>
               </h1>
               <p className="ds-body max-w-sm">
                 Access saved venues, booking history, and event details from one place.
@@ -91,7 +91,7 @@ export function LoginPage() {
               className="space-y-4 border border-border bg-card p-6 md:p-8"
             >
               <div>
-                <label htmlFor="email" className="mb-1.5 block text-[10px] font-medium uppercase tracking-[0.15em] text-subtle">
+                <label htmlFor="email" className="mb-1.5 block text-[11px] text-muted-foreground">
                   Email
                 </label>
                 <Input
@@ -106,7 +106,7 @@ export function LoginPage() {
               </div>
 
               <div>
-                <label htmlFor="password" className="mb-1.5 block text-[10px] font-medium uppercase tracking-[0.15em] text-subtle">
+                <label htmlFor="password" className="mb-1.5 block text-[11px] text-muted-foreground">
                   Password
                 </label>
                 <Input

@@ -37,21 +37,30 @@ export function BlogPage() {
       <Section>
         <Container>
           <p className="ds-section-label">Journal</p>
-          <div className="ds-rule-accent mb-4" />
-          <h1 className="ds-heading-lg mb-8">Planning guides</h1>
+          <h1 className="ds-heading-lg mb-10">Planning guides</h1>
           {loading ? (
             <p className="ds-body">Loading…</p>
           ) : posts.length === 0 ? (
             <p className="ds-body">No articles yet.</p>
           ) : (
-            <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-              {posts.map((post) => (
-                <Link key={post.id} to={`/blog/${post.slug}`} className="group">
-                  <div className="relative mb-4 aspect-[16/10] overflow-hidden rounded-card bg-surface">
-                    <BlogCardImage src={post.coverImage} alt={post.title} />
+            <div className="grid gap-[19px] sm:grid-cols-2 lg:grid-cols-3">
+              {posts.map((post, i) => (
+                <Link
+                  key={post.id}
+                  to={`/blog/${post.slug}`}
+                  className="group border border-border bg-card transition-all duration-normal hover:-translate-y-1 hover:shadow-card-hover"
+                >
+                  <div className="relative aspect-[1.32/1] overflow-hidden bg-surface">
+                    <BlogCardImage src={post.coverImage} alt={post.title} index={i} />
                   </div>
-                  <h2 className="ds-heading-md mb-2 group-hover:text-primary">{post.title}</h2>
-                  {post.excerpt && <p className="ds-body-sm line-clamp-3">{post.excerpt}</p>}
+                  <div className="p-5">
+                    <h2 className="font-display text-[1.625rem] font-semibold leading-none group-hover:text-primary">
+                      {post.title}
+                    </h2>
+                    {post.excerpt && (
+                      <p className="ds-body-sm mt-3 line-clamp-3">{post.excerpt}</p>
+                    )}
+                  </div>
                 </Link>
               ))}
             </div>

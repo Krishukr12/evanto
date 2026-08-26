@@ -58,7 +58,7 @@ export function RegisterPage() {
               <h1 className="ds-heading-xl mb-4">
                 Create your
                 <br />
-                booking account
+                booking <em className="text-primary">account</em>
               </h1>
               <p className="ds-body max-w-sm">
                 Save venues, manage events, and track bookings from your customer dashboard.
@@ -86,7 +86,7 @@ export function RegisterPage() {
                 <div>
                   <label
                     htmlFor="firstName"
-                    className="mb-1.5 block text-[10px] font-medium uppercase tracking-[0.15em] text-subtle"
+                    className="mb-1.5 block text-[11px] text-muted-foreground"
                   >
                     First name
                   </label>
@@ -102,7 +102,7 @@ export function RegisterPage() {
                 <div>
                   <label
                     htmlFor="lastName"
-                    className="mb-1.5 block text-[10px] font-medium uppercase tracking-[0.15em] text-subtle"
+                    className="mb-1.5 block text-[11px] text-muted-foreground"
                   >
                     Last name
                   </label>
@@ -119,7 +119,7 @@ export function RegisterPage() {
               <div>
                 <label
                   htmlFor="email"
-                  className="mb-1.5 block text-[10px] font-medium uppercase tracking-[0.15em] text-subtle"
+                  className="mb-1.5 block text-[11px] text-muted-foreground"
                 >
                   Email
                 </label>
@@ -137,7 +137,7 @@ export function RegisterPage() {
               <div>
                 <label
                   htmlFor="phone"
-                  className="mb-1.5 block text-[10px] font-medium uppercase tracking-[0.15em] text-subtle"
+                  className="mb-1.5 block text-[11px] text-muted-foreground"
                 >
                   Phone
                 </label>
@@ -155,7 +155,7 @@ export function RegisterPage() {
               <div>
                 <label
                   htmlFor="password"
-                  className="mb-1.5 block text-[10px] font-medium uppercase tracking-[0.15em] text-subtle"
+                  className="mb-1.5 block text-[11px] text-muted-foreground"
                 >
                   Password
                 </label>

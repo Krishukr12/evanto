@@ -59,7 +59,7 @@ export function BlogSection() {
           {featured && (
             <Link to={`/blog/${featured.slug}`} className="group md:col-span-2">
               <div className="relative mb-4 aspect-[16/10] overflow-hidden rounded-card bg-surface">
-                <BlogCardImage src={featured.coverImage} alt={featured.title} />
+                <BlogCardImage src={featured.coverImage} alt={featured.title} index={0} />
               </div>
               <h3 className="ds-heading-md mb-2 group-hover:text-primary">{featured.title}</h3>
               {featured.excerpt && <p className="ds-body-sm line-clamp-2">{featured.excerpt}</p>}

@@ -37,8 +37,8 @@ export function CustomerOverviewPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="ds-eyebrow">Overview</p>
-          <h1 className="mt-2 font-display text-3xl text-foreground md:text-4xl">
-            Welcome back, {user?.firstName}
+          <h1 className="mt-2 font-display text-4xl font-semibold tracking-tight text-foreground md:text-5xl">
+            Welcome back, <em className="text-primary">{user?.firstName}</em>
           </h1>
           <p className="ds-body mt-2 max-w-xl">
             Track upcoming celebrations, payments, and Event Command Center updates.

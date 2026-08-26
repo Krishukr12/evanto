@@ -11,7 +11,7 @@ export function SearchBar({ children, className, onSubmit }: SearchBarProps) {
     <form
       onSubmit={onSubmit}
       className={cn(
-        'flex flex-col gap-2 rounded-search border border-border bg-card p-2 shadow-search md:flex-row md:items-center md:gap-0 md:p-2',
+        'grid gap-0 border border-border bg-card p-5 shadow-search md:grid-cols-[1.2fr_1fr_1fr_0.8fr_auto] md:items-end md:p-[21px]',
         className,
       )}
     >
@@ -28,13 +28,18 @@ interface SearchFieldProps {
 
 export function SearchField({ label, children, className }: SearchFieldProps) {
   return (
-    <div className={cn('flex flex-1 flex-col px-4 py-3 md:border-r md:border-border md:py-2 last:md:border-r-0', className)}>
-      <span className="mb-1 text-xs font-semibold text-foreground">{label}</span>
+    <div
+      className={cn(
+        'relative border-b border-border py-3 md:border-b-0 md:border-r md:py-0 md:pr-[17px] md:pl-[17px] first:md:pl-0 last:md:border-r-0',
+        className,
+      )}
+    >
+      <span className="mb-2 block text-[11px] text-muted-foreground">{label}</span>
       {children}
     </div>
   );
 }
 
 export function SearchDivider() {
-  return <div className="hidden h-8 w-px bg-border md:block" />;
+  return null;
 }

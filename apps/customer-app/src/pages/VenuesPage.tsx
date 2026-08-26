@@ -62,19 +62,24 @@ export function VenuesPage() {
             <VenueSearchForm defaultCity={city} defaultQuery={query} defaultGuests={minCapacity} />
           </div>
 
-          <div className="mb-10">
-            <p className="ds-section-label">Browse</p>
-            <div className="ds-rule-accent mb-4" />
-            <h1 className="ds-heading-lg mb-1">{title}</h1>
-            <p className="ds-body-sm">
-              {loading
-                ? 'Loading…'
-                : meta
-                  ? `${meta.total} venues found`
-                  : error
-                    ? 'Could not load venues'
-                    : `${venues.length} venues`}
-            </p>
+          <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="ds-section-label">Curated for you</p>
+              <h1 className="ds-heading-lg mb-2">{title}</h1>
+              <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                {loading ? (
+                  'Loading…'
+                ) : (
+                  <>
+                    <span className="ds-pulse" />
+                    <b className="font-medium text-foreground">
+                      {meta ? meta.total : venues.length}
+                    </b>{' '}
+                    venues found
+                  </>
+                )}
+              </p>
+            </div>
           </div>
 
           {error && (
@@ -95,7 +100,7 @@ export function VenuesPage() {
               </Link>
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <div className="grid grid-cols-1 gap-[19px] sm:grid-cols-2 lg:grid-cols-3">
               {venues.map((venue, i) => (
                 <VenueCard key={venue.id} venue={venue} index={i} />
               ))}

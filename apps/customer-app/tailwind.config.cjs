@@ -59,6 +59,17 @@ module.exports = {
           DEFAULT: 'hsl(var(--warning))',
           foreground: 'hsl(var(--warning-foreground))',
         },
+        forest: {
+          DEFAULT: 'hsl(var(--forest))',
+          foreground: 'hsl(var(--forest-foreground))',
+          muted: 'hsl(var(--forest-muted))',
+        },
+        gold: {
+          DEFAULT: 'hsl(var(--gold))',
+          soft: 'hsl(var(--gold-soft))',
+        },
+        live: 'hsl(var(--live))',
+        tag: 'hsl(var(--tag))',
       },
       borderRadius: {
         lg: 'var(--radius)',
@@ -68,9 +79,10 @@ module.exports = {
         search: 'var(--radius-search)',
       },
       fontFamily: {
-        display: ['var(--font-fraunces)', 'Fraunces', 'Georgia', 'serif'],
-        body: ['var(--font-plex)', 'IBM Plex Sans', 'system-ui', 'sans-serif'],
-        sans: ['var(--font-plex)', 'IBM Plex Sans', 'system-ui', 'sans-serif'],
+        display: ['Cormorant Garamond', 'Georgia', 'serif'],
+        body: ['IBM Plex Sans', 'Arial', 'sans-serif'],
+        sans: ['IBM Plex Sans', 'Arial', 'sans-serif'],
+        mono: ['IBM Plex Mono', 'ui-monospace', 'monospace'],
       },
       maxWidth: {
         content: 'var(--container-max)',

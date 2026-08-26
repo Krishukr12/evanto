@@ -25,42 +25,46 @@ export function Header({ showSearch: _showSearch = false }: HeaderProps) {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur-sm">
-      <Container className="flex h-16 items-center justify-between md:h-[4.25rem]">
-        <Logo className="md:text-[1.35rem]" />
+    <header className="sticky top-0 z-50 h-[76px] border-b border-border bg-[rgba(255,253,248,0.94)] backdrop-blur-[14px]">
+      <Container className="flex h-full items-center gap-8 lg:gap-14">
+        <Logo />
 
-        <nav className="hidden items-center gap-8 lg:flex">
+        <nav className="hidden flex-1 items-center gap-[30px] lg:flex">
           {NAV.map((item) => (
             <NavLink
               key={item.href}
               to={item.href}
               className={({ isActive }) =>
-                cn('ds-nav-link', isActive && 'text-foreground')
+                cn(
+                  'relative py-7 text-sm text-muted-foreground transition-colors duration-normal hover:text-foreground',
+                  isActive &&
+                    'text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary',
+                )
               }
             >
               {item.label}
             </NavLink>
           ))}
           {user && (
-            <Link to={AUTH_NAV.href} className="ds-nav-link font-medium text-primary hover:text-primary/80">
+            <Link to={AUTH_NAV.href} className="ds-nav-link font-medium text-primary hover:text-primary-hover">
               {AUTH_NAV.label}
             </Link>
           )}
         </nav>
 
-        <div className="flex items-center gap-4">
+        <div className="ml-auto flex items-center gap-5">
           {!isLoading && user ? (
             <>
               <Link
                 to={`${DASHBOARD_URL}/events`}
-                className="hidden text-[13px] font-medium uppercase tracking-wider text-primary transition-colors hover:text-primary/80 sm:block lg:hidden"
+                className="hidden text-sm text-foreground sm:block lg:hidden"
               >
                 My Events
               </Link>
               <button
                 type="button"
                 onClick={() => void logout()}
-                className="text-[13px] font-medium uppercase tracking-wider text-muted-foreground transition-colors hover:text-foreground"
+                className="text-sm text-muted-foreground transition-colors hover:text-foreground"
               >
                 Sign out
               </button>
@@ -68,7 +72,7 @@ export function Header({ showSearch: _showSearch = false }: HeaderProps) {
           ) : (
             <Link
               to="/login"
-              className="hidden border border-foreground px-4 py-2 text-[12px] font-medium uppercase tracking-wider text-foreground transition-colors duration-normal hover:bg-foreground hover:text-background sm:inline-block"
+              className="hidden items-center gap-2 text-sm text-foreground sm:inline-flex"
             >
               Sign in
             </Link>
@@ -84,8 +88,13 @@ export function Header({ showSearch: _showSearch = false }: HeaderProps) {
         </div>
       </Container>
 
-      <div className={cn('border-t border-border bg-background lg:hidden', !open && 'hidden')}>
-        <Container className="flex flex-col gap-0.5 py-4">
+      <div
+        className={cn(
+          'absolute left-0 right-0 top-[75px] z-50 border-b border-border bg-card lg:hidden',
+          !open && 'hidden',
+        )}
+      >
+        <Container className="flex flex-col items-start gap-1 py-5">
           {NAV.map((item) => (
             <NavLink
               key={item.href}
@@ -93,7 +102,7 @@ export function Header({ showSearch: _showSearch = false }: HeaderProps) {
               onClick={() => setOpen(false)}
               className={({ isActive }) =>
                 cn(
-                  'py-2.5 font-body text-sm font-medium transition-colors',
+                  'py-2 font-body text-sm transition-colors',
                   isActive ? 'text-primary' : 'text-foreground hover:text-primary',
                 )
               }
@@ -105,7 +114,7 @@ export function Header({ showSearch: _showSearch = false }: HeaderProps) {
             <Link
               to={`${DASHBOARD_URL}/events`}
               onClick={() => setOpen(false)}
-              className="py-2.5 font-body text-sm font-medium text-primary"
+              className="py-2 font-body text-sm font-medium text-primary"
             >
               My Events
             </Link>
@@ -114,7 +123,7 @@ export function Header({ showSearch: _showSearch = false }: HeaderProps) {
             <Link
               to="/login"
               onClick={() => setOpen(false)}
-              className="mt-3 border border-foreground py-2.5 text-center text-xs font-medium uppercase tracking-wider transition-colors hover:bg-foreground hover:text-background"
+              className="mt-2 py-2 text-sm font-semibold text-primary"
             >
               Sign in
             </Link>

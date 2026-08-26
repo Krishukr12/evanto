@@ -41,10 +41,9 @@ export function PopularCities() {
   }, []);
 
   return (
-    <Section surface>
+    <Section>
       <Container>
         <SectionHeader
-          index="03"
           label="By city"
           title="Where to look"
           description="Six metros. Hundreds of halls, lawns, and rooftops."

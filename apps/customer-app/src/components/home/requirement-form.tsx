@@ -32,7 +32,7 @@ type FormState = {
 type RecMode = 'suggestions' | 'recommended';
 
 const fieldClass =
-  'h-11 w-full border border-border bg-background/80 px-3 text-sm outline-none transition focus:border-primary';
+  'h-11 w-full border-0 border-b border-border bg-transparent px-0 text-sm outline-none transition focus:border-primary';
 
 interface Props {
   className?: string;
@@ -151,17 +151,15 @@ export function RequirementForm({ className }: Props) {
 
   return (
     <div className={cn('space-y-8', className)}>
-      <div className="border border-border/70 bg-card/70 p-5 shadow-soft backdrop-blur-md md:p-7">
-        <div className="mb-5 flex items-center gap-2 text-primary">
-          <Sparkles className="h-4 w-4" />
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em]">Tell us your event</p>
+      <div className="border border-border bg-card p-5 shadow-search md:p-7">
+        <div className="mb-5 flex items-center gap-2">
+          <Sparkles className="h-4 w-4 text-primary" />
+          <p className="ds-eyebrow mb-0">Tell us your event</p>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           <div className="sm:col-span-2 lg:col-span-1">
-            <label className="mb-1.5 block text-[10px] font-semibold uppercase tracking-wider text-subtle">
-              Event type
-            </label>
+            <label className="ds-field-label">Event type</label>
             <select
               className={fieldClass}
               value={form.eventType}
@@ -176,9 +174,7 @@ export function RequirementForm({ className }: Props) {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-[10px] font-semibold uppercase tracking-wider text-subtle">
-              City / location
-            </label>
+            <label className="ds-field-label">City / location</label>
             <div className="flex gap-2">
               <Input
                 value={form.city}
@@ -201,9 +197,7 @@ export function RequirementForm({ className }: Props) {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-[10px] font-semibold uppercase tracking-wider text-subtle">
-              Guests
-            </label>
+            <label className="ds-field-label">Guests</label>
             <Input
               type="number"
               min={1}
@@ -215,9 +209,7 @@ export function RequirementForm({ className }: Props) {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-[10px] font-semibold uppercase tracking-wider text-subtle">
-              Budget (₹)
-            </label>
+            <label className="ds-field-label">Budget (₹)</label>
             <Input
               type="number"
               min={0}
@@ -229,9 +221,7 @@ export function RequirementForm({ className }: Props) {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-[10px] font-semibold uppercase tracking-wider text-subtle">
-              Preferred date
-            </label>
+            <label className="ds-field-label">Preferred date</label>
             <Input
               type="date"
               value={form.preferredDate}
@@ -241,9 +231,7 @@ export function RequirementForm({ className }: Props) {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-[10px] font-semibold uppercase tracking-wider text-subtle">
-              Indoor / outdoor
-            </label>
+            <label className="ds-field-label">Indoor / outdoor</label>
             <select
               className={fieldClass}
               value={form.indoorOutdoor}
@@ -279,7 +267,9 @@ export function RequirementForm({ className }: Props) {
         <section>
           <div className="mb-4 flex items-center gap-2">
             <MapPin className="h-4 w-4 text-primary" />
-            <h2 className="font-display text-xl text-foreground">Popular venues near you</h2>
+            <h2 className="font-display text-[1.75rem] font-semibold text-foreground">
+              Popular venues near you
+            </h2>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {nearby.map((v) => (
@@ -292,13 +282,18 @@ export function RequirementForm({ className }: Props) {
       <section>
         <div className="mb-4 flex items-end justify-between gap-3">
           <div>
-            <h2 className="font-display text-xl text-foreground">
-              {recMode === 'recommended' ? 'Recommended for you' : 'Popular suggestions'}
+            <h2 className="font-display text-[1.75rem] font-semibold leading-none text-foreground">
+              {recMode === 'recommended' ? 'Recommended for you' : 'Spaces worth gathering in.'}
             </h2>
-            <p className="mt-1 text-sm text-subtle">
-              {recMode === 'recommended'
-                ? 'Ranked by capacity, budget, location, and popularity based on your preferences.'
-                : 'Featured and trending venues to explore — add your preferences above and click Find matching venues for a personalised shortlist.'}
+            <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
+              {recMode === 'recommended' ? (
+                <>
+                  <span className="ds-pulse" />
+                  Places that match your brief
+                </>
+              ) : (
+                'Featured and trending venues — add preferences above and find a personalised shortlist.'
+              )}
             </p>
           </div>
         </div>

@@ -15,16 +15,15 @@ export function ForOwnersPage() {
     <div className="flex min-h-screen flex-col">
       <Header />
 
-      <Section className="border-b border-border pt-10">
+      <Section className="border-b border-border pt-12">
         <Container>
           <div className="grid items-end gap-10 md:grid-cols-2 md:gap-16">
             <div>
               <p className="ds-section-label">For venue owners</p>
-              <div className="ds-rule-accent mb-6" />
               <h1 className="ds-heading-xl mb-4">
                 List your hall.
                 <br />
-                Fill your calendar.
+                Fill your <em className="text-primary">calendar</em>.
               </h1>
               <p className="ds-body max-w-md">
                 Join 150+ venue partners across India. Get discovered by couples, corporates, and event planners.
@@ -41,13 +40,13 @@ export function ForOwnersPage() {
         </Container>
       </Section>
 
-      <Section surface>
+      <Section>
         <Container>
-          <div className="grid gap-px border border-border bg-border md:grid-cols-3">
+          <div className="grid gap-6 sm:grid-cols-3">
             {benefits.map(({ icon: Icon, title, desc }) => (
-              <div key={title} className="bg-card p-8">
-                <Icon className="mb-4 h-5 w-5 text-primary" strokeWidth={1.5} />
-                <h3 className="mb-2 font-display text-lg text-foreground">{title}</h3>
+              <div key={title} className="border-l border-primary bg-card p-8">
+                <Icon className="mb-6 h-5 w-5 text-primary" strokeWidth={1.5} />
+                <h3 className="mb-2 font-display text-xl font-semibold text-foreground">{title}</h3>
                 <p className="ds-body-sm">{desc}</p>
               </div>
             ))}
